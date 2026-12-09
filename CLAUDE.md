@@ -7,10 +7,9 @@ Dados: IndexedDB local + nuvem no **Firebase** (projeto `rebanho-2026`, Realtime
 ARQUITETURA.md "Nuvem"). Os dois apps usam o MESMO Firebase; no app de teste o dono entra com OUTRO e-mail.
 Campos novos vão dentro dos registros; nada de store nova.
 
-**Migração em andamento (nov/2026):** V182+ (Firebase) está só no app de teste. A produção continua com o Supabase
-(V184 na produção = V181 + correção dos dias do pasto, publicada por cima da V181) até a Fase 4 do plano `docs/superpowers/plans/2026-11-20-migracao-firebase.md`. Até lá, NÃO publicar na
-produção sem o dono pedir (e, se for preciso, publicar a correção sobre a V181 com o Supabase de produção
-`homosmdrqtdxtmmmnbpd`, chave `sb_publishable_FcTVOwopuWb8WbzJaqEE5A_GGO1g9Ve`). Depois da Fase 4 este aviso sai.
+**Migração para o Firebase concluída no código (V185, 09/12/2026):** os dois apps usam o Firebase. Os projetos do
+Supabase (produção `homosmdrqtdxtmmmnbpd`, teste `qjpcccfexgxlykdzffpx`) ficam guardados, sem uso, até o dono decidir
+apagá-los (Fase 5 do plano `docs/superpowers/plans/2026-11-20-migracao-firebase.md`). Volta atrás: republicar a V184.
 
 ## Versão (fazer SEMPRE, sem o dono pedir)
 1. Antes de publicar, consultar a versão que está no ar: `APP_VERSION` em `sw.js` na `main` dos dois repositórios
@@ -44,7 +43,6 @@ produção sem o dono pedir (e, se for preciso, publicar a correção sobre a V1
   responde com a versão nova e, em seguida, levar os MESMOS arquivos para a produção `saulojardimspotify/gestaoagro3`
   (push direto; a conta conectada ao Claude é colaboradora nos dois), sem CLAUDE.md e sem trocar nada.
   Mesma mensagem de commit `VN: ...`. Conferir também o site de produção. O .zip só se o dono pedir.
-  (Ver o aviso "Migração em andamento" acima enquanto ele existir.)
 
 ## Cuidados conhecidos
 - Registros contábeis (`tipo: "partida_contabil"`) ficam na store `lancamentos`: toda lista/soma de
