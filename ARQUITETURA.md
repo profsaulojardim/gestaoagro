@@ -101,6 +101,10 @@ os arquivos carregam sem `?v` e a versão é lida direto do `sw.js`.
 - Estoque de insumos (V177): `reconstruirInsumo(id, alteracao)` soma os movimentos em ordem de data sem
   travar o saldo em zero no meio (aplicação com data anterior à compra continua contando) e mantém o
   saldo que o item tinha sem movimento (itens antigos/migrados). Mudanças em movimentos vão dentro de `alteracao`.
+- Aplicação com vários itens (V186): `registrarAplicacaoEstoque({itens:[{it,qtd}],...})`. Cada item tem o seu
+  `insumo_mov` e o seu custo `consumo_insumo` (refId = mov), todos com o mesmo `aplicacaoId`; o evento de cada
+  animal leva a dose por animal (total ÷ animais) e, com mais de um item, `medicamentoIds`/`movIds`. Nomes nas
+  telas: `nomeAplicacaoEvento(e, lista, nomeUm)`; `ajustarAplicacaoAposExclusao` devolve cada item na mesma proporção.
 - Trocas de lote (V177): não mudar `loteAtualId` direto; usar `moverAnimal(id, lote, data, hora)`.
 - Animais de serviço (V178): ficam na store `animais` com `servico:true` (sem store nova). `getAll("animais")` não
   os traz, então ficam fora do rebanho, da lotação/UA, da análise, da venda e da troca de lote, e a contabilidade

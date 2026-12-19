@@ -15,6 +15,7 @@ NODE_PATH=$(npm root -g) node testes/animais_servico.js
 NODE_PATH=$(npm root -g) node testes/venda_selecao_fotos.js
 NODE_PATH=$(npm root -g) node testes/escolha_mae.js
 NODE_PATH=$(npm root -g) node testes/gestao_pasto.js
+NODE_PATH=$(npm root -g) node testes/aplicacao_varios_itens.js
 ```
 
 `firebase_simulado.js` (V182) é o Firebase simulado em memória usado pelos testes (login, renovação do token,
@@ -44,3 +45,8 @@ sexo obrigatório no cadastro.
 
 `gestao_pasto.js` (V184) confere que o cartão do pasto mostra os dias da situação ATUAL (lote que entrou hoje =
 "Entrou hoje", não a soma dos períodos antigos) e que o histórico do pasto mostra os totais como "no total".
+
+`aplicacao_varios_itens.js` (V186) confere a aplicação com dois itens do estoque no mesmo lote (ex.: 20 doses de
+uma marca + 20 de outra): baixa e custo de cada item, partidas, histórico/Manejo/ficha com os dois nomes, custo
+por animal pelo custo médio, tirar um animal (devolve a parte de cada item), excluir a aplicação, bloqueios
+(saldo, item repetido) e que a aplicação com um item só continua igual.

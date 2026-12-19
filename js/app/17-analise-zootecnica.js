@@ -85,10 +85,13 @@ function custosPorAnimal(animais,eventos,dc){
   // 1) remédios e vacinas aplicados no animal
   for(const e of eventos){
     if(!e.aplicacaoId||!e.movId)continue;
-    const mov=movPorId.get(e.movId);if(!mov)continue;
-    const valor=(Number(e.doseQtd)||0)*(Number(mov.custoUnit)||0);
-    const it=insumoPorId.get(e.medicamentoId||mov.insumoId);
-    add(e.animalId,{data:e.data,descricao:`${it?it.nome:"Medicamento"}${e.dose?` · ${e.dose}`:""}`,origem:"Aplicado neste animal",categoria:"Sanidade",valor});
+    const ms=(e.movIds||[e.movId]).map(id=>movPorId.get(id)).filter(Boolean);if(!ms.length)continue;
+    // V186: com vários itens na aplicação, a dose do animal vale o custo médio entre eles
+    const qtd=ms.reduce((s,m)=>s+(Number(m.qtd)||0),0);
+    const custoUnit=qtd>0?ms.reduce((s,m)=>s+(Number(m.qtd)||0)*(Number(m.custoUnit)||0),0)/qtd:0;
+    const valor=(Number(e.doseQtd)||0)*custoUnit;
+    const it=insumoPorId.get(e.medicamentoId||ms[0].insumoId);
+    add(e.animalId,{data:e.data,descricao:`${nomeAplicacaoEvento(e,dc.insumos,()=>it?it.nome:"Medicamento")}${e.dose?` · ${e.dose}`:""}`,origem:"Aplicado neste animal",categoria:"Sanidade",valor});
   }
   // 2) custos do Financeiro e consumos do Estoque lançados para o animal (ou para animais escolhidos)
   for(const l of dc.lancamentos){

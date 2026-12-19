@@ -121,7 +121,7 @@ async function telaAnimais(){
   const marcaSigla=id=>{const m=marcas.find(x=>x.id===id);return m?(m.sigla||m.nome||""):"";};
   // conjunto de medicamentos aplicados a cada animal
   const medPorAnimal={};
-  for(const e of eventos){if(e.tipo==="Medicamento"&&e.medicamentoId){(medPorAnimal[e.animalId]=medPorAnimal[e.animalId]||new Set()).add(e.medicamentoId);}}
+  for(const e of eventos){if(e.tipo==="Medicamento")for(const m of medicamentosDoEvento(e))(medPorAnimal[e.animalId]=medPorAnimal[e.animalId]||new Set()).add(m);}
   // grupos podem conter o mesmo animal simultaneamente
   const gruposPorAnimal={};
   for(const v of grupo_animais){(gruposPorAnimal[v.animalId]=gruposPorAnimal[v.animalId]||new Set()).add(v.grupoId);}
@@ -337,7 +337,7 @@ async function verAnimal(id){
   const nomeMed=id=>{const m=medicamentos.find(x=>x.id===id);return m?m.nome:"";};
   const evItens=eventos.map(e=>{
     const quando=fmt(e.data)+(e.hora?` ${e.hora}`:"");
-    const med=e.medicamentoId?`${esc(nomeMed(e.medicamentoId))}${e.via?` (${esc(e.via)})`:""}${e.dose?` · ${esc(e.dose)}`:""}`:"";
+    const med=e.medicamentoId?`${esc(nomeAplicacaoEvento(e,medicamentos,nomeMed))}${e.via?` (${esc(e.via)})`:""}${e.dose?` · ${esc(e.dose)}`:""}`:"";
     return `<div class="evt"><div class="row"><div class="tp">${esc(e.tipo)}</div>
       <button class="btn-fant" style="padding:2px 6px;color:var(--perigo)" onclick="excluirEvento('${e.id}','${id}')">✕</button></div>
       <div class="dt">${quando}</div>${med?`<div class="de">${med}</div>`:""}${e.detalhes?`<div class="de">${esc(e.detalhes)}</div>`:""}</div>`;

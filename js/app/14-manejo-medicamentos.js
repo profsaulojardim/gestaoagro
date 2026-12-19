@@ -29,7 +29,7 @@ async function telaManejo(){
       let tituloReg="";
       let detalhe="";
       if(tipo==="Medicamento"){
-        tituloReg=esc(nomeMed(g.medicamentoId));
+        tituloReg=esc(nomeAplicacaoEvento(g,medicamentos,nomeMed));
         detalhe=[g.via?`Via: ${esc(g.via)}`:"",g.dose?`Dose: ${esc(g.dose)}`:"",g.detalhes?esc(g.detalhes):""].filter(Boolean).join(" · ");
       }else if(tipo==="Marcação"){
         tituloReg="Marcação realizada";
@@ -94,7 +94,7 @@ async function telaMedicamentosManejo(medPre){
     const lotesN=[...new Set(an.map(a=>nomeLote(a.loteAtualId)))];
     return `<b>${an.length} animais</b>${lotesN.length<=2?` · ${lotesN.map(esc).join(", ")}`:""}`;
   };
-  const itensHist=regs.map(({e,ids,evIds})=>`<div class="manejo-reg"><div class="mr-top"><div class="mr-title">${esc(nomeMed(e.medicamentoId))}</div><div class="mr-date" style="display:flex;align-items:center;gap:6px">${fmt(e.data)}${e.hora?` · ${esc(e.hora)}`:""}<button class="btn-fant" title="Excluir aplicação" style="padding:0 2px;color:var(--perigo);font-size:15px;line-height:1" onclick="excluirAplicacaoHist('${evIds.join(",")}')">✕</button></div></div>
+  const itensHist=regs.map(({e,ids,evIds})=>`<div class="manejo-reg"><div class="mr-top"><div class="mr-title">${esc(nomeAplicacaoEvento(e,insumos,nomeMed))}</div><div class="mr-date" style="display:flex;align-items:center;gap:6px">${fmt(e.data)}${e.hora?` · ${esc(e.hora)}`:""}<button class="btn-fant" title="Excluir aplicação" style="padding:0 2px;color:var(--perigo);font-size:15px;line-height:1" onclick="excluirAplicacaoHist('${evIds.join(",")}')">✕</button></div></div>
     <div class="mr-meta">${quem(ids)}${e.via||e.dose?`<br>${[e.via,e.dose?(e.doseQtd&&ids.length>1?`${e.dose} por animal · total ${numFmt(e.doseQtd*ids.length)} ${e.unidade||""}`:e.dose):""].filter(Boolean).map(esc).join(" · ")}`:""}${e.aplicacaoId?`<br><span style="color:var(--verde)">✓ baixa no estoque</span>`:""}${e.detalhes?`<br>${esc(e.detalhes)}`:""}</div></div>`);
   const totalAnimais=regs.reduce((s,r)=>s+r.ids.length,0);
 
@@ -147,6 +147,9 @@ async function formAplicacao(opts){
       <span><b>${esc(rotuloCod(a))}</b><span class="meta" style="display:block">${esc(nomeLote(a.loteAtualId))}</span></span></label>`).join("");
   const optMed=`<option value="">— selecione —</option>`+meds.map(m=>{const sem=(m.saldo||0)<=0;
     return `<option value="${m.id}" ${sem?"disabled":""} ${m.id===_apCtx.medId&&!sem?"selected":""}>${esc(m.nome)}${m.marca?` · ${esc(m.marca)}`:""} — ${sem?"sem estoque":`estoque ${numFmt(m.saldo)} ${esc(m.unidade||"un")}`}</option>`;}).join("");
+  // V186: opções para as linhas "outro item" (sem item pré-escolhido)
+  _apCtx.optMedLivre=`<option value="">— selecione —</option>`+meds.map(m=>{const sem=(m.saldo||0)<=0;
+    return `<option value="${m.id}" ${sem?"disabled":""}>${esc(m.nome)}${m.marca?` · ${esc(m.marca)}`:""} — ${sem?"sem estoque":`estoque ${numFmt(m.saldo)} ${esc(m.unidade||"un")}`}</option>`;}).join("");
   const servicos=(await getAll("animais",{servico:true})).filter(s=>s.status!=="Inativo"); // V178: cavalo, burro, cão
   const alvo0=_apCtx.servicoId?"servico":(_apCtx.animalIds?"varios":(_apCtx.loteId?"lote":"animal"));
   abrir(`<h2>Registrar aplicação</h2>
@@ -168,7 +171,10 @@ async function formAplicacao(opts){
     <div id="ap_g_servico" style="display:none"><label>Animal de serviço *</label><select id="ap_servico" onchange="resumoAplicacao()">${servicos.map(s=>`<option value="${s.id}" ${s.id===_apCtx.servicoId?"selected":""}>${esc(nomeServico(s))}${s.especie?` · ${esc(s.especie)}`:""}</option>`).join("")}</select>
       <div class="meta" style="margin-top:4px">Fora do rebanho: o custo vai para "Animais de serviço" e aparece na ficha dele.</div></div>
     <label>Medicamento / vacina *</label><select id="ap_med" onchange="resumoAplicacao()">${optMed}</select>
-    <label id="ap_dose_lbl">Dose por animal *</label><input id="ap_dose" inputmode="decimal" placeholder="Ex: 5" value="${_apCtx.dose!=null?String(_apCtx.dose).replace(".",","):""}" oninput="resumoAplicacao()">
+    <div id="ap_g_qtd1" style="display:none"><label class="ap_qtd_lbl">Quantidade usada deste item *</label><input id="ap_qtd1" inputmode="decimal" placeholder="Ex: 20" oninput="resumoAplicacao()"></div>
+    <div id="ap_itens"></div>
+    <button type="button" id="ap_mais_btn" class="btn-fant" style="padding:8px 0 2px;color:var(--verde);font-weight:600" onclick="adicionarItemAplicacao()">+ Usar também outro item do estoque</button>
+    <div id="ap_g_dose"><label id="ap_dose_lbl">Dose por animal *</label><input id="ap_dose" inputmode="decimal" placeholder="Ex: 5" value="${_apCtx.dose!=null?String(_apCtx.dose).replace(".",","):""}" oninput="resumoAplicacao()"></div>
     <label>Via de aplicação</label><select id="ap_via">${VIAS.map(v=>`<option value="${v}" ${v===_apCtx.via?"selected":""}>${v}</option>`).join("")}</select>
     <label>Data e hora</label>
     <div class="lado"><input id="ap_data" type="date" value="${hoje()}" max="${hoje()}"><input id="ap_hora" type="time" value="${horaAgora()}"></div>
@@ -220,7 +226,42 @@ function alvoAplicacao(){
   // Lembrete de próxima dose é só para o rebanho
   const tp=document.getElementById("ap_g_temprox");if(tp)tp.style.display=a==="servico"?"none":"block";
   if(a==="servico"&&val("ap_prox")==="sim"){document.getElementById("ap_prox").value="nao";toggleProxDose();}
+  // V186: animal de serviço usa um item só
+  const mb=document.getElementById("ap_mais_btn");if(mb)mb.style.display=a==="servico"?"none":"inline-block";
+  if(a==="servico"){document.querySelectorAll(".ap-item").forEach(d=>d.remove());modoItensAplicacao();}
   resumoAplicacao();
+}
+/* V186: mais de um item do estoque na mesma aplicação (ex.: lote vacinado com 20 doses de uma marca e
+   20 de outra, sem saber qual animal tomou qual). Com mais de um item, cada linha pede a quantidade usada
+   daquele item; a dose por animal é o total dividido pelos animais. */
+let _apItemN=0;
+function adicionarItemAplicacao(){
+  const box=document.getElementById("ap_itens");if(!box)return;
+  const n=++_apItemN,d=document.createElement("div");d.className="ap-item";
+  d.innerHTML=`<label>Outro item do estoque *</label>
+    <div style="display:flex;gap:8px;align-items:center"><select id="ap_med_x${n}" class="ap_item_med" style="flex:1" onchange="resumoAplicacao()">${_apCtx.optMedLivre||""}</select>
+      <button type="button" class="btn-fant ap_item_rem" title="Tirar este item" style="padding:4px 8px;color:var(--perigo)" onclick="removerItemAplicacao(this)">✕</button></div>
+    <label class="ap_qtd_lbl">Quantidade usada deste item *</label><input id="ap_qtd_x${n}" class="ap_item_qtd" inputmode="decimal" placeholder="Ex: 20" oninput="resumoAplicacao()">`;
+  box.appendChild(d);modoItensAplicacao();resumoAplicacao();
+}
+function removerItemAplicacao(btn){const d=btn.closest(".ap-item");if(d)d.remove();modoItensAplicacao();resumoAplicacao();}
+function modoItensAplicacao(){
+  const varios=document.querySelectorAll(".ap-item").length>0;
+  const q=document.getElementById("ap_g_qtd1"),g=document.getElementById("ap_g_dose");
+  if(q)q.style.display=varios?"block":"none";if(g)g.style.display=varios?"none":"block";
+}
+// Itens escolhidos no formulário: [{id,qtd}]; com um item só, qtd=null (vem da dose × animais)
+function itensDaAplicacao(){
+  const extras=[...document.querySelectorAll(".ap-item")];
+  if(!extras.length)return [{id:val("ap_med"),qtd:null}];
+  return [{id:val("ap_med"),qtd:numBR("ap_qtd1")},...extras.map(d=>{const s=d.querySelector(".ap_item_med"),q=d.querySelector(".ap_item_qtd");return {id:s.value,qtd:numBR(q.id)};})];
+}
+// Medicamentos de um evento de aplicação (um ou vários itens) e o nome para mostrar
+function medicamentosDoEvento(e){return e&&e.medicamentoIds&&e.medicamentoIds.length?e.medicamentoIds:(e&&e.medicamentoId?[e.medicamentoId]:[]);}
+function nomeAplicacaoEvento(e,lista,nomeUm){
+  const ids=medicamentosDoEvento(e);
+  if(ids.length<2)return nomeUm(e.medicamentoId);
+  return ids.map(id=>{const m=(lista||[]).find(x=>x.id===id);return m?m.nome+(m.marca?` · ${m.marca}`:""):"Medicamento";}).join(" / ");
 }
 function filtrarChecksAplicacao(){
   const t=(val("ap_busca")||"").toLowerCase();
@@ -251,6 +292,18 @@ async function resumoAplicacao(){
       pl.innerHTML=ids.map(id=>{const a=todos.find(x=>x.id===id);return a?`<label style="display:flex;gap:10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--linha)"><input type="checkbox" class="ap_prox_ck" value="${id}" ${primeira||marcados.has(id)?"checked":""} style="width:20px;height:20px"><b>${esc(rotuloCod(a))}</b></label>`:"";}).join("")||`<div class="meta" style="padding:8px 0">Escolha primeiro os animais da aplicação.</div>`;
       pl.dataset.ok="1";}}
   if(!it){box.innerHTML=`<div class="meta">Escolha o produto e a dose para ver o total e o custo.</div>`;return;}
+  document.querySelectorAll(".ap_qtd_lbl").forEach(l=>l.textContent=`Quantidade usada deste item${un?` (${un})`:""} *`);
+  if(document.querySelectorAll(".ap-item").length){ // V186: vários itens
+    const linhas=[];let total=0,custo=0,falta=false;
+    for(const x of itensDaAplicacao()){const m=x.id?await get("insumos",x.id):null;if(!m)continue;
+      const q=x.qtd>0?x.qtd:0,s=m.saldo||0,f=q>s+1e-9;falta=falta||f;total+=q;custo+=q*(m.custoMedio||0);
+      linhas.push(`<div class="meta">${esc(m.nome)}${m.marca?` · ${esc(m.marca)}`:""}: <b>${numFmt(q)} ${esc(m.unidade||"un")}</b> · saldo ${numFmt(s)}${f?` <span style="color:var(--perigo);font-weight:700">(insuficiente)</span>`:q>0?` · fica ${numFmt(s-q)}`:""}</div>`);}
+    const porAnimal=ids.length&&total>0?total/ids.length:0;
+    box.innerHTML=`${linhas.join("")}<div class="meta" style="margin-top:4px">Total <b>${numFmt(total)} ${esc(un)}</b> ÷ ${ids.length} animal(is) = <b>${porAnimal?numFmt(porAnimal):"—"} ${esc(un)} por animal</b></div>
+      <div class="meta">Custo (custo médio de cada item): <b>${moeda(custo)}</b> → custo de produção · Sanidade</div>
+      ${falta?`<div class="meta" style="color:var(--perigo);font-weight:700;margin-top:4px">Estoque insuficiente para esta aplicação.</div>`:""}`;
+    return;
+  }
   const total=(dose>0?dose:0)*ids.length, saldo=it.saldo||0, custo=total*(it.custoMedio||0);
   const falta=total>saldo+1e-9;
   box.innerHTML=`<div class="meta">${ids.length} animal(is) × ${dose>0?numFmt(dose):"—"} ${esc(un)} = <b>${numFmt(total)} ${esc(un)}</b></div>
@@ -268,13 +321,27 @@ async function salvarAplicacao(){
   if(!ids.length)return alert(alvo==="grupo"?"Esse grupo não tem animais ativos.":"Esse lote não tem animais ativos.");
   const medId=val("ap_med");if(!medId)return alert("Selecione o medicamento ou vacina.");
   const it=await get("insumos",medId);if(!it)return alert("Produto não encontrado no estoque.");
-  const dose=numBR("ap_dose");if(dose==null||!(dose>0))return alert("Informe a dose por animal.");
   const data=val("ap_data")||hoje(),hora=val("ap_hora"),via=val("ap_via"),obs=val("ap_obs");
   if(data>hoje())return alert("A data da aplicação não pode ser no futuro.");
-  const un=it.unidade||"un",total=dose*ids.length,saldo=it.saldo||0;
-  if(saldo<=0)return alert(`Não há ${it.nome} no estoque. Registre a entrada (compra) no Estoque de Insumos antes de aplicar.`);
-  if(total>saldo+1e-9)return alert(`Estoque insuficiente de ${it.nome}: a aplicação precisa de ${numFmt(total)} ${un} e o saldo é ${numFmt(saldo)} ${un}. Registre uma entrada no Estoque de Insumos ou diminua a quantidade de animais.`);
-  if(!(await confirmarDataAntesDaCompra(it,data)))return;
+  const un=it.unidade||"un",escolhidos=itensDaAplicacao(),itens=[];
+  let dose;
+  if(escolhidos.length>1){ // V186: vários itens — quantidade de cada um, dose = total ÷ animais
+    if(escolhidos.some(x=>!x.id))return alert("Escolha o produto de cada linha (ou tire a linha que sobrou).");
+    if(new Set(escolhidos.map(x=>x.id)).size<escolhidos.length)return alert("O mesmo item foi escolhido duas vezes. Escolha itens diferentes ou some as quantidades em uma linha só.");
+    for(const x of escolhidos){const m=await get("insumos",x.id);if(!m)return alert("Produto não encontrado no estoque.");
+      if(!(x.qtd>0))return alert(`Informe a quantidade usada de ${m.nome}${m.marca?` · ${m.marca}`:""}.`);
+      if((m.unidade||"un")!==un)return alert(`Os itens precisam estar na mesma unidade para dividir a dose (${it.nome}: ${un}; ${m.nome}: ${m.unidade||"un"}).`);
+      itens.push({it:m,qtd:x.qtd});}
+    dose=itens.reduce((s,x)=>s+x.qtd,0)/ids.length;
+  }else{
+    dose=numBR("ap_dose");if(dose==null||!(dose>0))return alert("Informe a dose por animal.");
+    itens.push({it,qtd:dose*ids.length});
+  }
+  for(const {it:m,qtd} of itens){const saldo=m.saldo||0,nm=m.nome+(itens.length>1&&m.marca?` · ${m.marca}`:"");
+    if(saldo<=0)return alert(`Não há ${nm} no estoque. Registre a entrada (compra) no Estoque de Insumos antes de aplicar.`);
+    if(qtd>saldo+1e-9)return alert(`Estoque insuficiente de ${nm}: a aplicação precisa de ${numFmt(qtd)} ${un} e o saldo é ${numFmt(saldo)} ${un}. Registre uma entrada no Estoque de Insumos ou diminua a quantidade${itens.length>1?"":" de animais"}.`);}
+  for(const {it:m} of itens)if(!(await confirmarDataAntesDaCompra(m,data)))return;
+  const total=itens.reduce((s,x)=>s+x.qtd,0);
   if(alvo==="servico"){ // V178: cavalo/burro/cão — baixa no estoque e custo "Animais de serviço", sem evento no rebanho
     await registrarConsumoServico({it,servicoId:refId,qtd:total,data,obs:[via,obs].filter(Boolean).join(" · ")});
     fechar();alert(`Registrado. Baixa de ${numFmt(total)} ${un} no estoque.`);
@@ -289,7 +356,7 @@ async function salvarAplicacao(){
     if(!pids.length)return alert("Escolha em quais animais será a próxima dose.");
     prox={data:dp,ids:pids};
   }
-  const r=await registrarAplicacaoEstoque({it,ids,alvo,refId,dose,data,hora,via,obs});
+  const r=await registrarAplicacaoEstoque({itens,ids,alvo,refId,dose,data,hora,via,obs});
   const v0=_apCtx.voltar;
   // V145: aplicação feita a partir de um lembrete de próxima dose
   if(_apCtx.avisoId){const av=await get("avisos",_apCtx.avisoId);
@@ -302,7 +369,7 @@ async function salvarAplicacao(){
     feito:false,notificadoEm:null,medicamentoId:it.id,animalIds:prox.ids,dosePrevista:dose,unidade:it.unidade||"un",via,
     origemAplicacaoId:r.aplicacaoId,criadoEm:Date.now()});
   fechar();
-  alert(`Aplicação registrada em ${ids.length} animal(is). Baixa de ${numFmt(total)} ${un} no estoque${r.valor>0?` · custo ${moeda(r.valor)}`:""}.${prox?`\n\nLembrete criado em Avisos: próxima dose em ${fmt(prox.data)} para ${prox.ids.length} animal(is).`:""}`);
+  alert(`Aplicação registrada em ${ids.length} animal(is). Baixa de ${itens.length>1?itens.map(x=>`${numFmt(x.qtd)} ${un} de ${x.it.marca||x.it.nome}`).join(" e "):`${numFmt(total)} ${un}`} no estoque${r.valor>0?` · custo ${moeda(r.valor)}`:""}.${prox?`\n\nLembrete criado em Avisos: próxima dose em ${fmt(prox.data)} para ${prox.ids.length} animal(is).`:""}`);
   if(v0==="avisos")return telaAvisos();
   const v=_apCtx.voltar;
   if(v==="animal"&&_apCtx.animalId)return verAnimal(_apCtx.animalId);
@@ -310,26 +377,32 @@ async function salvarAplicacao(){
   if(v==="estoque")return telaEstoque();
   return telaMedicamentosManejo();
 }
-async function registrarAplicacaoEstoque({it,ids,alvo,refId,dose,data,hora,via,obs}){
-  const un=it.unidade||"un",total=dose*ids.length,custoUnit=it.custoMedio||0,valor=total*custoUnit;
-  const aplicacaoId=uid(),movId=uid();
+// itens: [{it, qtd}] — um item ou vários (V186). Cada item tem sua baixa (insumo_mov) e seu custo, todos com o
+// mesmo aplicacaoId; o evento de cada animal leva a dose por animal (total ÷ animais) e, com vários itens,
+// medicamentoIds/movIds de todos.
+async function registrarAplicacaoEstoque({itens,ids,alvo,refId,dose,data,hora,via,obs}){
+  const it0=itens[0].it,un=it0.unidade||"un",aplicacaoId=uid(),n=ids.length;
+  const movIds=itens.map(()=>uid());
   const {lotes,animais}=await tudo();
   const anim=ids.map(id=>animais.find(a=>a.id===id)).filter(Boolean);
-  const rateioLotes={};for(const a of anim){const k=a.loteAtualId||"__sem";rateioLotes[k]=(rateioLotes[k]||0)+dose*custoUnit;}
   const props=[...new Set(anim.map(a=>(lotes.find(l=>l.id===a.loteAtualId)||{}).propriedadeId||null))];
   const propriedadeId=props.length===1?props[0]:null;
-  for(const id of ids)await registrarEvento(id,"Medicamento",data,obs,{hora,medicamentoId:it.id,via,dose:`${numFmt(dose)} ${un}`,doseQtd:dose,unidade:un,aplicacaoId,movId});
-  it.saldo=Math.max(0,(it.saldo||0)-total);await put("insumos",it);
-  await put("insumo_mov",{id:movId,insumoId:it.id,tipo:"consumo",qtd:total,unidade:un,custoUnit,data,
-    obs:`Aplicação em ${ids.length} animal(is)`,origem:"aplicacao",aplicacaoId,criadoEm:Date.now()});
-  if(valor>0){
-    const apr=alvo==="lote"?{apropriacaoTipo:"lote",apropriacaoId:refId}:alvo==="grupo"?{apropriacaoTipo:"grupo",apropriacaoId:refId}
-      :ids.length===1?{apropriacaoTipo:"animal",apropriacaoId:ids[0]}:{apropriacaoTipo:"animais",apropriacaoId:null,apropriacaoIds:ids.slice()};
-    await put("lancamentos",{id:uid(),tipo:"despesa",natureza:"custo",classe:"custo",categoria:"Sanidade",valor,data,
-      descricao:`Aplicação ${it.nome} (${numFmt(total)} ${un}) · ${ids.length} animal(is)`,propriedadeId,pago:true,
+  const varios=itens.length>1?{medicamentoIds:itens.map(x=>x.it.id),movIds:movIds.slice()}:{};
+  for(const id of ids)await registrarEvento(id,"Medicamento",data,obs,{hora,medicamentoId:it0.id,via,dose:`${numFmt(dose)} ${un}`,doseQtd:dose,unidade:un,aplicacaoId,movId:movIds[0],...varios});
+  const apr=alvo==="lote"?{apropriacaoTipo:"lote",apropriacaoId:refId}:alvo==="grupo"?{apropriacaoTipo:"grupo",apropriacaoId:refId}
+    :n===1?{apropriacaoTipo:"animal",apropriacaoId:ids[0]}:{apropriacaoTipo:"animais",apropriacaoId:null,apropriacaoIds:ids.slice()};
+  let valorTotal=0;
+  for(let i=0;i<itens.length;i++){
+    const {it,qtd}=itens[i],movId=movIds[i],custoUnit=it.custoMedio||0,valor=qtd*custoUnit;valorTotal+=valor;
+    const rateioLotes={};for(const a of anim){const k=a.loteAtualId||"__sem";rateioLotes[k]=(rateioLotes[k]||0)+qtd/n*custoUnit;}
+    it.saldo=Math.max(0,(it.saldo||0)-qtd);await put("insumos",it);
+    await put("insumo_mov",{id:movId,insumoId:it.id,tipo:"consumo",qtd,unidade:un,custoUnit,data,
+      obs:`Aplicação em ${n} animal(is)`,origem:"aplicacao",aplicacaoId,criadoEm:Date.now()});
+    if(valor>0)await put("lancamentos",{id:uid(),tipo:"despesa",natureza:"custo",classe:"custo",categoria:"Sanidade",valor,data,
+      descricao:`Aplicação ${it.nome}${itens.length>1&&it.marca?` · ${it.marca}`:""} (${numFmt(qtd)} ${un}) · ${n} animal(is)`,propriedadeId,pago:true,
       origem:"consumo_insumo",refId:movId,aplicacaoId,rateioLotes,contaV144:true,...apr,criadoEm:Date.now()});
   }
-  return {aplicacaoId,movId,valor};
+  return {aplicacaoId,movId:movIds[0],valor:valorTotal};
 }
 // Excluir animais de uma aplicação devolve ao estoque a dose deles e ajusta o custo
 let _ajustandoAplicacao=false;
@@ -338,27 +411,29 @@ async function ajustarAplicacaoAposExclusao(aplicacaoId){
   _ajustandoAplicacao=true;
   try{
     const restantes=(await getAll("eventos")).filter(e=>e.aplicacaoId===aplicacaoId);
-    const mov=(await getAll("insumo_mov")).find(m=>m.aplicacaoId===aplicacaoId);if(!mov)return;
-    const lanc=(await getAll("lancamentos")).find(l=>l.origem==="consumo_insumo"&&l.refId===mov.id);
+    const movs=(await getAll("insumo_mov")).filter(m=>m.aplicacaoId===aplicacaoId);if(!movs.length)return;
+    const lancs=(await getAll("lancamentos")).filter(l=>l.origem==="consumo_insumo");
     const avs=(await getAll("avisos")).filter(a=>a.origemAplicacaoId===aplicacaoId&&!a.feito);
-    await reconstruirInsumo(mov.insumoId,async()=>{
-      if(!restantes.length){
-        if(lanc)await del("lancamentos",lanc.id);
-        await del("insumo_mov",mov.id);
-        for(const a of avs)await del("avisos",a.id); // V145: sem aplicação, sem lembrete de reforço
-      }else{
-        for(const a of avs){const ok=(a.animalIds||[]).filter(id=>restantes.some(e=>e.animalId===id));
-          if(!ok.length)await del("avisos",a.id);else if(ok.length!==(a.animalIds||[]).length){a.animalIds=ok;a.detalhe=a.detalhe.replace(/\d+ animal\(is\)$/,`${ok.length} animal(is)`);await put("avisos",a);}}
-        const novaQtd=restantes.reduce((s,e)=>s+(Number(e.doseQtd)||0),0);
-        const fator=mov.qtd>0?novaQtd/mov.qtd:0;
+    if(!restantes.length){for(const a of avs)await del("avisos",a.id);} // V145: sem aplicação, sem lembrete de reforço
+    else for(const a of avs){const ok=(a.animalIds||[]).filter(id=>restantes.some(e=>e.animalId===id));
+      if(!ok.length)await del("avisos",a.id);else if(ok.length!==(a.animalIds||[]).length){a.animalIds=ok;a.detalhe=a.detalhe.replace(/\d+ animal\(is\)$/,`${ok.length} animal(is)`);await put("avisos",a);}}
+    // V186: com vários itens, cada um devolve a sua parte na mesma proporção
+    const qtdAntes=movs.reduce((s,m)=>s+(Number(m.qtd)||0),0);
+    const qtdAgora=restantes.reduce((s,e)=>s+(Number(e.doseQtd)||0),0);
+    const fator=qtdAntes>0?qtdAgora/qtdAntes:0;
+    for(const mov of movs){
+      const lanc=lancs.find(l=>l.refId===mov.id);
+      await reconstruirInsumo(mov.insumoId,async()=>{
+        if(!restantes.length){if(lanc)await del("lancamentos",lanc.id);await del("insumo_mov",mov.id);return;}
+        const novaQtd=(Number(mov.qtd)||0)*fator;
         mov.qtd=novaQtd;mov.obs=`Aplicação em ${restantes.length} animal(is)`;await put("insumo_mov",mov);
         if(lanc){lanc.valor=novaQtd*(mov.custoUnit||0);
           if(lanc.rateioLotes)for(const k in lanc.rateioLotes)lanc.rateioLotes[k]*=fator;
           if(lanc.apropriacaoIds)lanc.apropriacaoIds=lanc.apropriacaoIds.filter(id=>restantes.some(e=>e.animalId===id));
           lanc.descricao=lanc.descricao.replace(/\(([\d.,]+) ([^)]*)\) · \d+ animal\(is\)/,`(${numFmt(novaQtd)} $2) · ${restantes.length} animal(is)`);
           await put("lancamentos",lanc);}
-      }
-    });
+      });
+    }
   }catch(e){console.error("Ajuste da aplicação V144:",e);}
   finally{_ajustandoAplicacao=false;}
 }
@@ -593,7 +668,7 @@ async function editarGrupoManejo(tipo,idsCsv){
   let campos="";
   if(tipo==="Medicamento"&&ev.aplicacaoId){
     const m=medicamentos.find(x=>x.id===ev.medicamentoId);
-    campos=`<div class="card" style="cursor:default;background:var(--verde-lite);box-shadow:none;padding:12px"><b>${esc(m?m.nome:"Medicamento")}</b> · ${esc(ev.dose||"")} por animal
+    campos=`<div class="card" style="cursor:default;background:var(--verde-lite);box-shadow:none;padding:12px"><b>${esc(nomeAplicacaoEvento(ev,await getAll("insumos"),()=>m?m.nome:"Medicamento"))}</b> · ${esc(ev.dose||"")} por animal
         <div class="meta" style="margin-top:4px">Esta aplicação deu baixa no estoque. Para trocar o produto ou a dose, exclua e registre de novo.</div></div>
       <label>Via de aplicação</label><select id="em_via">${VIAS.map(v=>`<option value="${v}" ${ev.via===v?"selected":""}>${v}</option>`).join("")}</select>
       <label>Observação (opcional)</label><input id="em_obs" value="${esc(ev.detalhes||"")}">`;
@@ -624,8 +699,8 @@ async function salvarGrupoManejo(tipo,idsCsv){
     patch.via=val("em_via");patch.detalhes=val("em_obs");
     const ev0=await get("eventos",ids[0]);
     if(ev0&&ev0.aplicacaoId){ // mantém estoque e custo na mesma data da aplicação
-      const mov=(await getAll("insumo_mov")).find(m=>m.aplicacaoId===ev0.aplicacaoId);
-      if(mov&&mov.data!==patch.data){mov.data=patch.data;await put("insumo_mov",mov);
+      for(const mov of (await getAll("insumo_mov")).filter(m=>m.aplicacaoId===ev0.aplicacaoId)) // V186: todos os itens
+      if(mov.data!==patch.data){mov.data=patch.data;await put("insumo_mov",mov);
         const l=(await getAll("lancamentos")).find(x=>x.origem==="consumo_insumo"&&x.refId===mov.id);if(l){l.data=patch.data;await put("lancamentos",l);}}
     }
   }else if(tipo==="Medicamento"){
