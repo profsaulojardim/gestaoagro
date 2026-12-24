@@ -25,7 +25,7 @@
     if(nascimento)return r;
     const grp=document.getElementById('grp_compra');if(!grp)return r;
     grp.innerHTML=`
-      <label>Data da compra (aquisição) *</label><input id="ac_data_compra" type="date" value="${hoje()}">
+      <label>Data da compra (aquisição) *</label><input id="ac_data_compra" type="date" value="${hoje()}" max="${hoje()}">
       <label>Peso bruto (kg vivo) *</label><input id="a_pesocompra" inputmode="decimal" placeholder="Ex: 470">
       <div class="lado"><div><label>Desconto por arroba (kg) *</label><input id="ac_desc_arroba" inputmode="decimal" placeholder="Ex: 1"></div><div><label>Tara (kg) *</label><input id="ac_tara" inputmode="decimal" placeholder="Ex: 4"></div></div>
       <label>Preço da arroba (R$/@) *</label><input id="ac_preco_arroba" inputmode="decimal" placeholder="Ex: 300">

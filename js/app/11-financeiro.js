@@ -113,53 +113,6 @@ async function finLancamentos(){
     ${itens.length?verMais(itens,"lançamento(s)"):`<div class="vazio"><div class="big">🧾</div><b>Nenhum lançamento</b><div class="meta">Toque em "+ Novo lançamento".</div></div>`}`;
 }
 
-async function formLancamento(id){
-  if(!(await podeUsarApp("Criar ou editar lançamento financeiro")))return;
-  const {propriedades}=await tudo();
-  const l=id?await get("lancamentos",id):null;
-  const tipo=l?l.tipo:"receita";
-  const cats=tipo==="receita"?CAT_RECEITA:CAT_DESPESA;
-  const optCat=cats.map(c=>`<option value="${esc(c)}" ${l&&l.categoria===c?"selected":""}>${c}</option>`).join("");
-  const optProp=`<option value="">Geral / todas</option>`+propriedades.map(p=>`<option value="${p.id}" ${l&&l.propriedadeId===p.id?"selected":""}>${esc(p.nome)}</option>`).join("");
-  abrir(`<h2>${l?"Editar lançamento":"Novo lançamento"}</h2>
-    <label>Tipo</label>
-    <select id="lc_tipo" onchange="finTrocaTipo()">
-      <option value="receita" ${tipo==="receita"?"selected":""}>Receita (entrada)</option>
-      <option value="despesa" ${tipo==="despesa"?"selected":""}>Despesa (saída)</option></select>
-    <label>Categoria</label><select id="lc_cat">${optCat}</select>
-    <div id="lc_grp_classe" style="display:${tipo==="despesa"?"block":"none"}">
-      <label>Classificação (para a DRE)</label>
-      <select id="lc_classe">
-        <option value="admin" ${l&&l.classe==="vendas"?"":"selected"}>Despesa administrativa / geral</option>
-        <option value="vendas" ${l&&l.classe==="vendas"?"selected":""}>Despesa com vendas</option>
-      </select>
-    </div>
-    <label>Valor (R$) *</label><input id="lc_valor" inputmode="decimal" value="${l&&l.valor!=null?String(l.valor).replace('.',','):""}" placeholder="Ex: 2500">
-    <label>Data (competência) *</label><input id="lc_data" type="date" value="${l?l.data:hoje()}">
-    <label>Propriedade</label><select id="lc_prop">${optProp}</select>
-    <label>Descrição (opcional)</label><input id="lc_desc" value="${l?esc(l.descricao||""):""}" placeholder="Ex: 5 bois gordos, nota 123…">
-    <label>Situação</label><select id="lc_pago"><option value="0" ${l&&l.pago?"":"selected"}>Em aberto</option><option value="1" ${l&&l.pago?"selected":""}>Pago / recebido</option></select>
-    <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
-      <button class="btn" onclick="salvarLancamento(${l?`'${l.id}'`:""})">Salvar</button></div>`);
-}
-function finTrocaTipo(){
-  const tipo=document.getElementById("lc_tipo").value;
-  const cats=tipo==="receita"?CAT_RECEITA:CAT_DESPESA;
-  document.getElementById("lc_cat").innerHTML=cats.map(c=>`<option value="${esc(c)}">${c}</option>`).join("");
-  const g=document.getElementById("lc_grp_classe"); if(g)g.style.display=tipo==="despesa"?"block":"none";
-}
-async function salvarLancamento(id){
-  if(!(await podeUsarApp("Salvar lançamento financeiro")))return;
-  const tipo=val("lc_tipo"), categoria=val("lc_cat"), valor=numBR("lc_valor"), data=val("lc_data");
-  if(valor==null||valor<=0)return alert("Informe um valor válido.");
-  if(!data)return alert("Informe a data de competência.");
-  const pago=(document.getElementById("lc_pago")||{}).value==="1";
-  const prop=val("lc_prop")||null, desc=val("lc_desc");
-  const classe=tipo==="despesa"?((document.getElementById("lc_classe")||{}).value||"admin"):null;
-  if(id){const l=await get("lancamentos",id);if(l){Object.assign(l,{tipo,categoria,valor,data,propriedadeId:prop,descricao:desc,pago,classe});await put("lancamentos",l);}}
-  else await put("lancamentos",{id:uid(),tipo,categoria,valor,data,propriedadeId:prop,descricao:desc,pago,classe,origem:"manual",refId:null,criadoEm:Date.now()});
-  fechar();finLancamentos();
-}
 async function excluirLancamento(id){const _l=await get("lancamentos",id);if(_l&&_l.origem==="morte_animal")return alert("Esta perda foi gerada pelo registro de morte. Para desfazê-la, exclua o evento \"Morte\" no histórico do animal.");if(_l&&_l.origem==="compra_animal")return alert("Esta compra está ligada ao cadastro do animal. Para corrigir, use ✎ (editar compra); para desfazer, apague o animal.");if(!confirm("Excluir este lançamento? As partidas contábeis dele serão estornadas."))return;await del("lancamentos",id);finLancamentos();}
 async function toggleLancPago(id){if(typeof formPagamentoLanc==="function")return formPagamentoLanc(id);const l=await get("lancamentos",id);if(l&&l.origem==="morte_animal")return;if(l){l.pago=!l.pago;l.dataPagamento=l.pago?hoje():null;await put("lancamentos",l);}finLancamentos();}
 

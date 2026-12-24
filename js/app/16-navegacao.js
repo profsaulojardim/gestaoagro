@@ -17,7 +17,7 @@
    Para uma tela nova: incluir o nome da função em TELAS_NAVEGACAO e o título em TITULOS_NAVEGACAO. */
 
 const TELAS_NAVEGACAO=[
-  "telaInicio","telaPainel","telaAvisos","telaGestaoPasto","verPasto","verPropriedade","telaNascimentosAntiga",
+  "telaInicio","telaPainel","telaAvisos","telaGestaoPasto","verPasto","verPropriedade",
   "telaLotesGrupos","telaLotes","verLote","telaGrupos","verGrupo","telaAnimais","telaAnimaisBaixados","verAnimal",
   "telaManejo","telaMedicamentosManejo","telaTrocaLote","escolherModoTrocaV81","telaDestinoTrocaV81",
   "telaEstoque","telaCalculadoraPecuaria","telaCalculadoraNegociacao","telaCalculadoraEquilibrio","telaCalculadoraMachoFemea","telaVendaMorteAnimal",
@@ -31,7 +31,7 @@ const RAIZES_NAVEGACAO=new Set(["telaInicio","telaBloqueada","telaPrimeirosPasso
 // Texto do botão "‹ ..." conforme a tela para onde ele vai voltar.
 const TITULOS_NAVEGACAO={
   telaInicio:"Início",telaPainel:"Gestão Operacional",telaAvisos:"Avisos",telaGestaoPasto:"Gestão do Pasto",
-  verPasto:"Pasto",verPropriedade:"Propriedade",telaNascimentosAntiga:"Nascimentos",
+  verPasto:"Pasto",verPropriedade:"Propriedade",
   telaLotesGrupos:"Lotes e Grupos",telaLotes:"Lotes",verLote:"Lote",telaGrupos:"Grupos",verGrupo:"Grupo",
   telaAnimais:"Animais",telaAnimaisBaixados:"Vendidos e mortos",verAnimal:"Animal",
   telaManejo:"Manejo",telaMedicamentosManejo:"Medicamentos",telaTrocaLote:"Trocar de lote",

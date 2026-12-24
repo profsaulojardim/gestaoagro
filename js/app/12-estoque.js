@@ -232,7 +232,7 @@ async function salvarEntradaInsumo(id){
 async function pagarEntradaInsumo(movId){
   const m=await get("insumo_mov",movId); if(!m)return telaEstoque();
   abrir(`<h2>Registrar pagamento</h2><div class="meta" style="margin-bottom:8px">Compra de insumo · ${moeda(m.valorTotal||0)}</div>
-    <label>Data do pagamento</label><input id="pi_data" type="date" value="${hoje()}">
+    <label>Data do pagamento</label><input id="pi_data" type="date" value="${hoje()}" max="${hoje()}">
     <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button><button class="btn" onclick="salvarPagtoInsumo('${movId}')">Salvar</button></div>`);
 }
 async function salvarPagtoInsumo(movId){

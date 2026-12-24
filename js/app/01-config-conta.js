@@ -14,7 +14,7 @@ const FIREBASE_CONFIG={
   databaseURL:"https://rebanho-2026-default-rtdb.firebaseio.com",
   projectId:"rebanho-2026"
 };
-const CLOUD_APP_VERSION="186";
+const CLOUD_APP_VERSION="187";
 const AUTH_STORAGE_KEY="rebanho_firebase_session";
 const MSG_SEM_CONEXAO="Sem conexão com o servidor. Verifique a internet e tente de novo.";
 
@@ -77,10 +77,6 @@ async function authUser(){
   return s&&s.user&&s.user.id?s.user:null;
 }
 
-function sessaoLocalValida(){
-  const s=authSession();
-  return !!(s&&s.user&&s.user.id);
-}
 async function exigirConta(acao){
   const user=await authUser();
   if(user)return user;

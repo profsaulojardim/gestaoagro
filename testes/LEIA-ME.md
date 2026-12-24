@@ -16,6 +16,7 @@ NODE_PATH=$(npm root -g) node testes/venda_selecao_fotos.js
 NODE_PATH=$(npm root -g) node testes/escolha_mae.js
 NODE_PATH=$(npm root -g) node testes/gestao_pasto.js
 NODE_PATH=$(npm root -g) node testes/aplicacao_varios_itens.js
+NODE_PATH=$(npm root -g) node testes/datas_e_contabilidade.js
 ```
 
 `firebase_simulado.js` (V182) é o Firebase simulado em memória usado pelos testes (login, renovação do token,
@@ -50,3 +51,8 @@ sexo obrigatório no cadastro.
 uma marca + 20 de outra): baixa e custo de cada item, partidas, histórico/Manejo/ficha com os dois nomes, custo
 por animal pelo custo médio, tirar um animal (devolve a parte de cada item), excluir a aplicação, bloqueios
 (saldo, item repetido) e que a aplicação com um item só continua igual.
+
+`datas_e_contabilidade.js` (V187) confere que data de fato no futuro é bloqueada em castração, evento avulso,
+manejo em lote, morte, venda, troca de lote, lançamento financeiro, edição da compra e da venda, manejo e período
+do pasto (e que a data de hoje continua valendo); e que reabrir Relatórios não regrava nenhuma partida contábil
+(nada fica pendente para a nuvem), lê os lançamentos poucas vezes, acompanha uma mudança real e o balancete fecha.

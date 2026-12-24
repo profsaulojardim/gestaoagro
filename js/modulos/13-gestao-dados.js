@@ -5,12 +5,6 @@
   const n=id=>{const e=document.getElementById(id);if(!e)return null;let s=(e.value||'').trim().replace(/\s/g,'');if(!s)return null;if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'').replace(',','.');else if(s.includes(','))s=s.replace(',','.');const v=Number(s);return Number.isFinite(v)?v:null;};
   const valorInput=v=>v==null?'':String(Number(v).toFixed(2)).replace('.',',');
 
-  async function partidasFiltradas(){
-    const ano=window._finAno||String(new Date().getFullYear());
-    return (await getAll('lancamentos')).filter(x=>x.tipo===TIPO_PC&&!x.deleted_at&&(x.data||'').slice(0,4)===ano&&(!window._finProp||x.propriedadeId===window._finProp))
-      .sort((a,b)=>((b.data||'').localeCompare(a.data||''))||((b.criadoEm||0)-(a.criadoEm||0)));
-  }
-
   async function decorarHistorico(){
     const area=document.getElementById('hc-resultados')||$t;
     if(!area)return;
@@ -50,7 +44,7 @@
     if(a.nascidoNaPropriedade===true)return formEditarAnimal(id);
     abrir(`<h2>Editar compra do animal</h2>
       <div class="meta" style="margin-bottom:12px">${esc(rotuloCod(a))} · a alteração atualiza o custo de estoque e a partida contábil vinculada.</div>
-      <label>Data da compra</label><input id="v116_ca_data" type="date" value="${a.dataCompra||hoje()}">
+      <label>Data da compra</label><input id="v116_ca_data" type="date" value="${a.dataCompra||hoje()}" max="${hoje()}">
       <label>Peso bruto (kg vivo)</label><input id="v116_ca_pb" inputmode="decimal" value="${valorInput(a.pesoBrutoCompraKg||a.pesoCompraKg)}">
       <div class="lado"><div><label>Desconto por arroba (kg)</label><input id="v116_ca_desc" inputmode="decimal" value="${valorInput(a.descontoArrobaCompraKg||0)}"></div><div><label>Tara (kg)</label><input id="v116_ca_tara" inputmode="decimal" value="${valorInput(a.taraCompraKg||0)}"></div></div>
       <label>Preço da arroba (R$/@)</label><input id="v116_ca_preco" inputmode="decimal" value="${valorInput(a.precoArrobaCompra||0)}">
@@ -68,6 +62,7 @@
   };
 
   window.salvarCompraAnimalV116=async function(id){
+    if((document.getElementById('v116_ca_data')||{}).value>hoje())return alert('A data da compra não pode ser no futuro.');
     const c=calcCompraV116();if(!c)return alert('Preencha corretamente peso bruto, desconto, tara e preço/@.');if(!(c.valorTotal>0))return alert('O valor calculado da compra ficou zerado. Informe o preço da @ e o peso bruto.');
     const a=await get('animais',id);if(!a)return;
     a.dataCompra=document.getElementById('v116_ca_data').value||hoje();a.pesoBrutoCompraKg=n('v116_ca_pb');a.pesoCompraKg=a.pesoBrutoCompraKg;a.descontoArrobaCompraKg=n('v116_ca_desc');a.taraCompraKg=n('v116_ca_tara');a.precoArrobaCompra=n('v116_ca_preco');a.pesoLiquidoCompraKg=c.pesoLiquidoKg;a.pesoLiquidoCompraArroba=c.pesoLiquidoArroba;a.valorCompraCalculado=c.valorTotal;a.custoEstoque=c.valorTotal;a.formaPagamentoCompra=document.getElementById('v116_ca_forma').value||'vista';
@@ -78,7 +73,7 @@
     const l=await get('lancamentos',id);if(!l)return alert('Venda não encontrada.');
     const q=(l.animalIds||[]).length||l.quantidadeAnimais||1;
     abrir(`<h2>Editar venda</h2><div class="meta" style="margin-bottom:12px">${q} animal(is) vinculados. A correção mantém os mesmos animais da venda.</div>
-      <label>Data</label><input id="v116_v_data" type="date" value="${l.data||hoje()}">
+      <label>Data</label><input id="v116_v_data" type="date" value="${l.data||hoje()}" max="${hoje()}">
       <label>Peso bruto total (kg)</label><input id="v116_v_pb" inputmode="decimal" value="${valorInput(l.pesoBruto)}">
       <div class="lado"><div><label>Desconto por arroba (kg)</label><input id="v116_v_desc" inputmode="decimal" value="${valorInput(l.descontoArrobaKg||0)}"></div><div><label>Tara por animal (kg)</label><input id="v116_v_tara" inputmode="decimal" value="${valorInput(l.taraPorAnimalKg||0)}"></div></div>
       <label>Preço da arroba (R$/@)</label><input id="v116_v_preco" inputmode="decimal" value="${valorInput(l.precoArroba)}">
@@ -96,6 +91,7 @@
   };
 
   window.salvarVendaEditadaV116=async function(id,q){
+    if((document.getElementById('v116_v_data')||{}).value>hoje())return alert('A data da venda não pode ser no futuro.');
     const c=calcVendaV116(q);if(!c)return alert('Preencha corretamente os dados da venda.');const l=await get('lancamentos',id);if(!l)return;
     const manual=n('v116_v_valor'),valor=manual==null?c.valorTotal:manual;
     l.data=document.getElementById('v116_v_data').value||l.data;l.pesoBruto=n('v116_v_pb');l.descontoArrobaKg=n('v116_v_desc');l.taraPorAnimalKg=n('v116_v_tara');l.precoArroba=n('v116_v_preco');l.pesoLiquidoKg=c.pesoLiquidoKg;l.pesoLiquidoArroba=c.pesoLiquidoArroba;l.pesoMedioArroba=c.pesoMedioArroba;l.pesoMedioKg=c.pesoMedioKg;l.valorCalculado=c.valorTotal;l.valor=valor;l.ganhoRealizado=0; /* V120: modelo de custo — não existe mais ganho a realizar */ /* V118: ganho realizado = custo dos bezerros nascidos na venda, não a margem */await put('lancamentos',l);

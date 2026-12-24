@@ -435,13 +435,6 @@ function cloudRecordToLocal(row){
   p.sync_status="synced";
   return p;
 }
-function cloudMaisNovo(row,local){
-  if(!local)return true;
-  const ct=Date.parse(row.record_updated_at||0)||0;
-  const lt=Date.parse(local.updated_at||0)||0;
-  if(ct!==lt)return ct>lt;
-  return Number(row.sync_version||0)>=Number(local.sync_version||0);
-}
 // Estritamente mais novo (usado para decidir o que rebaixar): evita reaplicar
 // registros idênticos e não depende do relógio do servidor.
 function cloudNewerStrict(row,local){

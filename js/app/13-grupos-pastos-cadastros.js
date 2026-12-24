@@ -317,89 +317,6 @@ async function salvarAnimal(nascimento){
   fechar(); if(naLista)abrirAnimaisOperacional(); else render();
 }
 
-/* ---------- SAÍDA DE ANIMAL (morte / venda) ---------- */
-function blocoSaida(s){
-  if(s.tipo==="Morte")
-    return `<div class="card" style="border-left:4px solid var(--perigo);margin-top:10px">
-      <b>Saída: Morte</b><div class="meta" style="margin-top:2px">${fmt(s.data)}${s.causa?` — Causa: ${esc(s.causa)}`:""}</div></div>`;
-  const arr=s.pesoLiquido!=null?(s.pesoLiquido/15):null;
-  return `<div class="card" style="border-left:4px solid var(--verde);margin-top:10px">
-    <b>Saída: Venda</b>
-    <div class="meta" style="margin-top:2px">${fmt(s.data)}</div>
-    <div class="meta" style="margin-top:4px">
-      Preço da @: ${s.precoArroba!=null?moeda(s.precoArroba):"—"}<br>
-      Peso bruto: ${s.pesoBruto!=null?s.pesoBruto+" kg":"—"} · Peso líquido: ${s.pesoLiquido!=null?s.pesoLiquido+" kg":"—"}${arr!=null?` (${arr.toFixed(1)} @)`:""}<br>
-      ${s.condicoes?`Condições: ${esc(s.condicoes)}<br>`:""}
-      ${s.valor!=null?`<b>Valor estimado: ${moeda(s.valor)}</b>`:""}
-    </div></div>`;
-}
-async function formSaida(animalId){
-  if(!(await podeUsarApp("Registrar saída do animal")))return;
-  let seletor="";
-  if(!animalId){
-    const {lotes,animais}=await tudo();
-    const ativos=animais.filter(a=>a.status==="Ativo").sort((x,y)=>(x.codigo||0)-(y.codigo||0));
-    if(!ativos.length){fechar();return alert("Não há animais ativos para dar saída.");}
-    const nomeLote=id=>(lotes.find(l=>l.id===id)||{}).nome||"—";
-    seletor=`<label>Animal *</label><select id="s_animal">`+
-      ativos.map(a=>`<option value="${a.id}">${esc(rotuloCod(a))} — ${esc(nomeLote(a.loteAtualId))}</option>`).join("")+`</select>`;
-  }
-  abrir(`<h2>Saída de animal</h2>
-    ${seletor}
-    <label>Motivo *</label>
-    <select id="s_tipo" onchange="toggleSaida()"><option value="Venda">Venda</option><option value="Morte">Morte</option></select>
-    <label>Data e hora</label>
-    <div class="lado"><input id="s_data" type="date" value="${hoje()}"><input id="s_hora" type="time" value="${horaAgora()}"></div>
-    <div id="grp_morte" style="display:none">
-      <label>Causa da morte</label><input id="s_causa" placeholder="Ex: doença, acidente, predador…">
-    </div>
-    <div id="grp_venda">
-      <label>Preço da arroba (@) — R$</label><input id="s_preco" inputmode="decimal" placeholder="Ex: 320">
-      <label>Peso de venda bruto (kg)</label><input id="s_bruto" inputmode="decimal" placeholder="Ex: 480">
-      <label>Peso de venda líquido (kg)</label><input id="s_liq" inputmode="decimal" placeholder="Ex: 255">
-      <label>Valor total da venda (R$)</label><input id="s_valor" inputmode="decimal" placeholder="Se vazio, calcula por @ × peso líquido">
-      <label>Forma de recebimento</label><select id="s_forma"><option value="vista">À vista (entra no caixa)</option><option value="prazo">A prazo (fica a receber)</option></select>
-      <label>Condições (tara, desconto por @, etc.)</label><textarea id="s_cond" placeholder="Texto livre"></textarea>
-    </div>
-    <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
-      <button class="btn btn-perigo" onclick="salvarSaida(${animalId?`'${animalId}'`:"null"})">Registrar saída</button></div>`);}
-function toggleSaida(){
-  const venda=document.getElementById("s_tipo").value==="Venda";
-  document.getElementById("grp_venda").style.display=venda?"block":"none";
-  document.getElementById("grp_morte").style.display=venda?"none":"block";
-}
-async function salvarSaida(animalId){
-  const id = animalId || (document.getElementById("s_animal")||{}).value;
-  if(!id)return alert("Selecione o animal.");
-  const tipo=val("s_tipo"), data=val("s_data"), hora=val("s_hora");
-  let saida={tipo,data,hora}, det="";
-  if(tipo==="Morte"){
-    saida.causa=val("s_causa");
-    det=`Causa: ${saida.causa||"não informada"}`;
-  }else{
-    const preco=numBR("s_preco"), bruto=numBR("s_bruto"), liq=numBR("s_liq"), cond=val("s_cond");
-    const valorInformado=numBR("s_valor");
-    const valorCalc=(preco!=null&&liq!=null)?preco*(liq/15):null;
-    const valor=valorInformado!=null?valorInformado:valorCalc;
-    saida={...saida,precoArroba:preco,pesoBruto:bruto,pesoLiquido:liq,condicoes:cond,valor};
-    det=`@ ${preco!=null?moeda(preco):"—"} · bruto ${bruto??"—"}kg · líq ${liq??"—"}kg`+
-        (valor!=null?` · total ${moeda(valor)}`:"")+(cond?` · ${cond}`:"");
-  }
-  await registrarEvento(id,tipo,data,det,{hora});   // já muda o status para Morto/Vendido
-  const a=await get("animais",id); a.saida=saida; await put("animais",a);
-  // Integração financeira: venda gera receita (competência) + CPV / baixa de estoque
-  if(tipo==="Venda"&&saida.valor!=null){
-    const forma=(document.getElementById("s_forma")||{}).value||"vista";
-    const lote=a.loteAtualId?await get("lotes",a.loteAtualId):null;
-    await put("lancamentos",{id:uid(),tipo:"receita",categoria:"Venda de animais",valor:saida.valor,
-      custo:a.custoEstoque||0, formaRecebimento:forma,
-      ganhoRealizado: a.nascidoNaPropriedade===true ? (a.custoEstoque||0) : 0,
-      data,descricao:`Venda ${rotuloCod(a)}`,propriedadeId:lote?lote.propriedadeId:null,
-      pago:forma==="vista",origem:"venda_animal",refId:id,modeloCusto:"v120",criadoEm:Date.now()});
-  }
-  fechar(); irAba('animais');
-}
-
 /* ---------- EDITAR DADOS DO ANIMAL ---------- */
 async function formEditarAnimal(id){
   const a=await get("animais",id);
@@ -435,7 +352,7 @@ async function formEditarAnimal(id){
       ${campoMae("e",animais.filter(x=>x.id!==id),lotes,a.maeId)}
     </div>
     <div id="grp_compra_e" style="display:${nasceu?"none":"block"}">
-      <label>Data da compra (aquisição)</label><input id="e_datacompra" type="date" value="${dataAquisicao(a)||hoje()}">
+      <label>Data da compra (aquisição)</label><input id="e_datacompra" type="date" value="${dataAquisicao(a)||hoje()}" max="${hoje()}">
       <label>Peso de compra (kg vivo)</label><input id="e_pesocompra" inputmode="decimal" value="${a.pesoCompraKg??""}">
       <label>Custo de estoque (R$)</label><input id="e_custo" inputmode="decimal" value="${a.custoEstoque!=null?String(a.custoEstoque).replace('.',','):""}" placeholder="Preço de compra">
     </div>

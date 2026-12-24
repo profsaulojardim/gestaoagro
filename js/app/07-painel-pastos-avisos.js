@@ -155,40 +155,7 @@ function desmamaLabel(a){
 }
 
 async function telaNascimentos(){return abrirAnimaisOperacional();}
-async function telaNascimentosAntiga(){
-  topoPagina();
-  const {animais,lotes}=await tudo();
-  const nomeLote=id=>(lotes.find(l=>l.id===id)||{}).nome||"—";
-  const rotMae=id=>{const m=animais.find(a=>a.id===id);return m?rotulo(m):"—";};
-  const nascidos=animais.filter(a=>a.nascidoNaPropriedade===true)
-    .sort((x,y)=>(y.dataNascimento||"").localeCompare(x.dataNascimento||""));
-  const nascItens=nascidos.map(a=>{
-    const info=desmamaInfo(a);
-    const atrasado=!a.desmamado&&!info.semData&&info.diasRestantes<=0;
-    const ctrl=_editNasc?`<div style="white-space:nowrap">
-        <button class="btn-fant" style="padding:2px 6px;color:var(--verde)" onclick="event.stopPropagation();formEditarAnimal('${a.id}')">✎</button>
-      </div>`:"";
-    const linhaDesmama=`<div class="meta" style="margin-top:6px${atrasado?';color:#c0392b;font-weight:600':(a.desmamado?';color:var(--verde)':'')}">${desmamaLabel(a)}</div>`;
-    // no modo edição, permite corrigir a data da desmama já registrada (ou desfazê-la)
-    const ctrlDesmama=(_editNasc&&a.desmamado)?`<div style="margin-top:6px">
-        <button class="btn-fant" style="padding:2px 8px 2px 0;color:var(--verde);font-weight:600" onclick="event.stopPropagation();formDesmama('${a.id}')">✎ Editar desmama</button>
-        <button class="btn-fant" style="padding:2px 6px;color:var(--perigo)" onclick="event.stopPropagation();desfazerDesmama('${a.id}')">Desfazer</button>
-      </div>`:"";
-    return `<div class="card rt" onclick="verAnimal('${a.id}')">
-      <div class="row"><div class="ti">${esc(rotulo(a))} ${(a.brinco||a.nome)?`<span class="chip chip-id">${codAnimal(a)}</span>`:""}</div>${ctrl}</div>
-      <div class="meta chips-linha" style="margin-top:8px">${sexoChip(a.sexo)}<span class="chip chip-lote">▦ ${esc(nomeLote(a.loteAtualId))}</span></div>
-      <div class="meta" style="margin-top:6px">Mãe: <b>${a.maeId?esc(rotMae(a.maeId)):"—"}</b> · Nascimento: ${a.dataNascimento?fmt(a.dataNascimento):"—"}</div>
-      ${linhaDesmama}${ctrlDesmama}</div>`;
-  });
-  let lst=nascidos.length?verMais(nascItens,"bezerro(s)"):`<div class="vazio"><div class="big">🍼</div><b>Nenhum nascimento registrado</b><div class="meta">Toque em "Registrar nascimento" para incluir o primeiro bezerro.</div></div>`;
-  $t.innerHTML=`<button class="voltar" onclick="_editNasc=false;irAba('painel')">‹ Gestão Operacional</button>
-    <div class="sechead"><span class="sic">🍼</span><h2>Nascimentos</h2></div>
-    <button class="btn" onclick="formNovoAnimal(null,true)">+ Registrar nascimento</button>
-    <button class="btn btn-sec" onclick="formDesmama()">🍼 Registrar desmama</button>
-    <button class="btn btn-sec" onclick="_editNasc=!_editNasc;telaNascimentos()">${_editNasc?"✓ Concluir edição":"✎ Editar nascimento e desmama"}</button>
-    <div class="meta" style="margin:8px 4px 10px">${nascidos.length} bezerro(s) nascido(s) na propriedade.${_editNasc?" Toque em ✎ para editar o nascimento; nos já desmamados dá para corrigir a data.":""}</div>
-    ${lst}`;
-}
+
 async function formDesmama(animalId){
   const {animais}=await tudo();
   if(animalId){
@@ -211,7 +178,7 @@ async function formDesmama(animalId){
   const opt=naoDesmamados.map(a=>`<option value="${a.id}">${esc(rotuloCod(a))}</option>`).join("");
   abrir(`<h2>Registrar desmama</h2>
     <label>Bezerro *</label><select id="dm_animal">${opt}</select>
-    <label>Data da desmama</label><input id="dm_data" type="date" value="${hoje()}">
+    <label>Data da desmama</label><input id="dm_data" type="date" value="${hoje()}" max="${hoje()}">
     <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
       <button class="btn" onclick="salvarDesmama()">Salvar</button></div>`);
 }
@@ -412,7 +379,7 @@ async function formEventoPasto(pastoId,eventoId){
   const optTipo=PASTO_EVENTOS.map((t,i)=>`<option value="${esc(t)}" ${ev?(ev.tipo===t?"selected":""):(i===0?"selected":"")}>${ICONE_PASTO_EV[t]||""} ${t}</option>`).join("");
   abrir(`<h2>${ev?"Editar evento":"Registrar evento no pasto"}</h2>
     <label>Tipo *</label><select id="ep_tipo">${optTipo}</select>
-    <label>Data</label><input id="ep_data" type="date" value="${ev?ev.data:hoje()}">
+    <label>Data</label><input id="ep_data" type="date" value="${ev?ev.data:hoje()}" max="${hoje()}">
     <label>Observação (opcional)</label><input id="ep_obs" value="${ev?esc(ev.obs||""):""}" placeholder="Ex: produto, dose, área…">
     <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
       <button class="btn" onclick="salvarEventoPasto('${pastoId}'${eventoId?`,'${eventoId}'`:""})">Salvar</button></div>`);
@@ -421,6 +388,7 @@ async function salvarEventoPasto(pastoId,eventoId){
   const pt=await get("pastos",pastoId);
   if(!pt.manejos)pt.manejos=[];
   const tipo=val("ep_tipo"),data=val("ep_data"),obs=val("ep_obs");
+  if(data>hoje())return alert("A data do manejo do pasto não pode ser no futuro.");
   if(eventoId){const m=pt.manejos.find(x=>x.id===eventoId);if(m){m.tipo=tipo;m.data=data;m.obs=obs;}}
   else pt.manejos.push({id:uid(),tipo,data,obs,criadoEm:Date.now()});
   await put("pastos",pt);fechar();verPasto(pastoId);
@@ -443,8 +411,8 @@ async function editarPeriodoPasto(pastoId,ref){
   abrir(`<h2>Editar situação</h2>
     <label>Situação</label><select id="pp_status">${optStatus}</select>
     <label>Lote (se ocupado)</label><select id="pp_lote">${optLote}</select>
-    <label>Início</label><input id="pp_ini" type="date" value="${tsData(per.inicio)}">
-    ${aberto?`<div class="meta" style="margin-top:10px">Fim: <b>em aberto (agora)</b> — é a situação atual do pasto.</div>`:`<label>Fim</label><input id="pp_fim" type="date" value="${per.fim?tsData(per.fim):hoje()}">`}
+    <label>Início</label><input id="pp_ini" type="date" value="${tsData(per.inicio)}" max="${hoje()}">
+    ${aberto?`<div class="meta" style="margin-top:10px">Fim: <b>em aberto (agora)</b> — é a situação atual do pasto.</div>`:`<label>Fim</label><input id="pp_fim" type="date" value="${per.fim?tsData(per.fim):hoje()}" max="${hoje()}">`}
     <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
       <button class="btn" onclick="salvarPeriodoPasto('${pastoId}','${ref}')">Salvar</button></div>`);
 }
@@ -452,6 +420,7 @@ async function salvarPeriodoPasto(pastoId,ref){
   const pt=await get("pastos",pastoId);
   const status=val("pp_status");
   const loteId=status==="Ocupado"?(val("pp_lote")||null):null;
+  if(val("pp_ini")>hoje()||val("pp_fim")>hoje())return alert("As datas do período não podem ser no futuro.");
   const ini=dataParaTs(val("pp_ini"));
   if(ref==="atual"){
     pt.status=status;pt.loteId=loteId;if(ini)pt.statusDesde=ini;

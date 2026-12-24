@@ -285,12 +285,6 @@ function historicoLotesAnimal(a,eventos,lotes){
   for(let i=per.length-2;i>=0;i--)if(!per[i].loteId)per[i].loteId=per[i+1].loteId;
   return per.filter(p=>!(p.ini&&p.fim&&p.fim<p.ini));
 }
-// Lote em que o animal estava numa data.
-function loteDoAnimalNaData(a,data,eventos,lotes){
-  const per=historicoLotesAnimal(a,eventos,lotes);
-  const p=per.find(p=>(!p.ini||p.ini<=data)&&(!p.fim||data<p.fim))||per[per.length-1];
-  return p?p.loteId:null;
-}
 
 function origemTag(a){
   if(!a)return "";

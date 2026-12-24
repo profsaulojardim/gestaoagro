@@ -93,7 +93,7 @@
         <b style="font-size:18px;color:${saldo>0.005?'#b8860b':'var(--verde)'}">${saldo>0.005?`Em aberto: ${moeda(saldo)}`:'Quitado'}</b></div>
       ${lista?`<div class="h3" style="margin:6px 0 2px">${rec?'Recebimentos':'Pagamentos'} registrados</div>${lista}`:''}
       ${saldo>0.005?`<div class="h3" style="margin:14px 0 2px">Registrar ${rec?'recebimento':'pagamento'}</div>
-        <div class="lado"><div><label>Data</label><input id="pg_data" type="date" value="${hoje()}"></div>
+        <div class="lado"><div><label>Data</label><input id="pg_data" type="date" value="${hoje()}" max="${hoje()}"></div>
           <div><label>Valor (R$)</label><input id="pg_valor" inputmode="decimal" value="${String(saldo.toFixed(2)).replace('.',',')}"></div></div>
         <label>Forma</label><select id="pg_forma">${FORMAS_PAG.map(f=>`<option>${f}</option>`).join('')}</select>
         <label>Observação (opcional)</label><input id="pg_obs" placeholder="Ex: 1ª parcela, nota 123…">

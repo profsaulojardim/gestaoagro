@@ -46,6 +46,9 @@
       if(existente&&!existente.deleted_at&&!existente.estornoDe)await estornarPartida(existente);
       return null;
     }
+    // V187: partida igual à gravada não é regravada (regravar marcava tudo para subir de novo à nuvem)
+    if(existente&&!existente.deleted_at&&!existente.estornado&&partidaIgual(existente,{data:data||hoje(),descricao:descricao||origem||'Partida contábil',
+      debito,credito,valor:v,origemContabil:origem||'',refStore:store,refId:String(refId),refChave:String(chave),propriedadeId:propriedadeId||null}))return existente;
     const agora=agoraISO();
     const registro={
       ...(existente||{}),id,tipo:TIPO_PC,schemaContabil:SCHEMA_PC,
@@ -59,7 +62,22 @@
     };
     _pcGuard=true;
     try{await putOriginal('lancamentos',registro);}finally{_pcGuard=false;}
+    if(_indicePartidas){const k=chaveIndice(store,refId),lista=(_indicePartidas.get(k)||[]).filter(x=>x.id!==registro.id);lista.push(registro);_indicePartidas.set(k,lista);}
     return registro;
+  }
+  const CAMPOS_PARTIDA=['data','descricao','debito','credito','valor','origemContabil','refStore','refId','refChave','propriedadeId'];
+  function partidaIgual(a,b){
+    return a.tipo===TIPO_PC&&a.schemaContabil===SCHEMA_PC&&a.automatico===true&&
+      CAMPOS_PARTIDA.every(k=>k==='valor'?Math.abs((Number(a.valor)||0)-b.valor)<1e-9:(a[k]==null?null:a[k])===(b[k]==null?null:b[k]));
+  }
+  // V187: enquanto a contabilidade é refeita (migrarHistoricoExistente), as partidas ativas ficam num índice em
+  // memória por operação de origem; antes, cada lançamento relia a lista inteira de lançamentos.
+  let _indicePartidas=null;
+  const chaveIndice=(store,refId)=>`${store}|${String(refId)}`;
+  async function montarIndicePartidas(){
+    const m=new Map();
+    for(const x of await getAllRaw('lancamentos'))if(ehPartidaAtiva(x)){const k=chaveIndice(x.refStore,x.refId);if(!m.has(k))m.set(k,[]);m.get(k).push(x);}
+    return m;
   }
 
   /* ---------- V119: estorno de partidas ----------
@@ -79,12 +97,15 @@
           estornoDe:pc.id,estornadoEm:hoje(),propriedadeId:pc.propriedadeId||null,automatico:true,criadoEm:Date.now(),deleted_at:null});
       }
       pc.estornado=true;pc.estornadoEm=hoje();pc.estornoId=idEst;
+      if(_indicePartidas){const k=chaveIndice(pc.refStore,pc.refId);_indicePartidas.set(k,(_indicePartidas.get(k)||[]).filter(x=>x.id!==pc.id));}
       await putOriginal('lancamentos',pc);
     }finally{_pcGuard=false;}
     _cacheBaixas=null;
   }
   async function partidasAtivasDe(store,refId,filtro){
-    return (await getAllRaw('lancamentos')).filter(x=>ehPartidaAtiva(x)&&x.refStore===store&&x.refId===String(refId)&&(!filtro||filtro(x)));
+    const lista=_indicePartidas?(_indicePartidas.get(chaveIndice(store,refId))||[])
+      :(await getAllRaw('lancamentos')).filter(x=>x.refStore===store&&x.refId===String(refId));
+    return lista.filter(x=>ehPartidaAtiva(x)&&(!filtro||filtro(x)));
   }
   async function estornarRef(store,refId,motivo,filtro){
     for(const pc of await partidasAtivasDe(store,refId,filtro))await estornarPartida(pc,motivo);
@@ -289,6 +310,7 @@
     if(_pcMigrando)return;
     _pcMigrando=true;
     try{
+      _indicePartidas=await montarIndicePartidas();
       const lotes=await getAll('lotes');
       const mortes=new Map();
       for(const e of await getAll('eventos'))if(e.tipo==='Morte'){if(!mortes.has(e.animalId))mortes.set(e.animalId,[]);mortes.get(e.animalId).push(e);}
@@ -303,7 +325,7 @@
       for(const m of await getAll('insumo_mov'))await contabilizarMovInsumo(m);
       const cfg=(await get('perfil','config'))||{id:'config'};
       if(!cfg.migracaoContabilV115Em){cfg.migracaoContabilV115Em=Date.now();await putOriginal('perfil',cfg);}
-    }catch(e){console.error('Migração contábil V115:',e);}finally{_pcMigrando=false;}
+    }catch(e){console.error('Migração contábil V115:',e);}finally{_pcMigrando=false;_indicePartidas=null;}
   }
 
   // Materializa automaticamente as partidas quando a operação é gravada.

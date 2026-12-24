@@ -63,12 +63,12 @@ os arquivos carregam sem `?v` e a versão é lida direto do `sw.js`.
 | Arquivo | O que faz | Funções que substitui/cria |
 |---|---|---|
 | 01-troca-lote-ajustes.js | Correções visuais da troca de lote no iPhone | (CSS e textos) |
-| 02-troca-lote.js | Fluxo guiado de troca de lote | `telaTrocaLote` e auxiliares |
-| 03-saida-animais.js | Venda/morte individual, múltipla (escolhendo pela foto, V179), por lote ou grupo; `venderAnimaisSelecionados(ids, rótulo, lote)` abre a venda com animais já escolhidos. Visual em css/estilo.css | `formSaida`, `blocoSaida` |
+| 02-troca-lote.js | Fluxo guiado de troca de lote (a única tela de troca de lote; a antiga do núcleo foi apagada na V187) | `telaTrocaLote` e auxiliares |
+| 03-saida-animais.js | Venda/morte individual, múltipla (escolhendo pela foto, V179), por lote ou grupo; `venderAnimaisSelecionados(ids, rótulo, lote)` abre a venda com animais já escolhidos. Visual em css/estilo.css. É o único formulário de saída (o antigo do núcleo foi apagado na V187) | cria `formSaida`, `blocoSaida` |
 | 04-calculadora-pecuaria.js | Calculadora da Pecuária (visual em css/estilo.css): valor da negociação, ponto de equilíbrio da recria/engorda e macho ou fêmea | `telaPainel`, `telaCalculadora*`, `ptEquilibrio`, `compararMachoFemea` |
 | 05-saida-menu.js | Página Venda / Morte de Animal | `telaVendaMorteAnimal` |
-| 06-venda-financeiro.js | Cálculo único da venda (tara só nos animais informados, padrão 7,5 kg) e integração com o Financeiro | `formLancamento`, `salvarVendaV92` |
-| 07-financeiro-classificacao.js | Natureza (receita/custo/despesa/investimento) e apropriação | `formLancamento`, `finResumo`, `finLancamentos` |
+| 06-venda-financeiro.js | Cálculo único da venda (tara só nos animais informados, padrão 7,5 kg) e integração com o Financeiro | `saidaV92Dados`, `saidaV92Revisar`, `salvarVendaV92`, `finNovaVendaAnimais` |
+| 07-financeiro-classificacao.js | Natureza (receita/custo/despesa/investimento) e apropriação; é o único formulário de lançamento (V187) | cria `formLancamento`, `salvarLancamento`; `finResumo`, `finLancamentos` |
 | 08-animais-baixados.js | Vendidos/mortos fora da lista ativa | `telaAnimais`, `telaAnimaisBaixados` |
 | 09-lancamentos-estoque-ui.js | Filtros do financeiro, pagamentos, consumo do estoque com destino | `salvarConsumoInsumo`, `finLancamentos` |
 | 10-compra-animal.js | Cálculo da compra no cadastro do animal | `formNovoAnimal`, `salvarAnimal` |
@@ -101,6 +101,10 @@ os arquivos carregam sem `?v` e a versão é lida direto do `sw.js`.
 - Estoque de insumos (V177): `reconstruirInsumo(id, alteracao)` soma os movimentos em ordem de data sem
   travar o saldo em zero no meio (aplicação com data anterior à compra continua contando) e mantém o
   saldo que o item tinha sem movimento (itens antigos/migrados). Mudanças em movimentos vão dentro de `alteracao`.
+- Contabilidade (V187): `salvarPartida` não regrava partida igual à já gravada (nada sobe de novo à nuvem) e,
+  enquanto `migrarHistoricoExistente` refaz tudo (ao abrir o app, Relatórios e Histórico contábil), as partidas
+  ativas ficam num índice em memória por operação de origem (`_indicePartidas`).
+- Datas de fatos (V187): todo formulário com data de fato tem `max="${hoje()}"` no campo e confere `data>hoje()` ao salvar.
 - Aplicação com vários itens (V186): `registrarAplicacaoEstoque({itens:[{it,qtd}],...})`. Cada item tem o seu
   `insumo_mov` e o seu custo `consumo_insumo` (refId = mov), todos com o mesmo `aplicacaoId`; o evento de cada
   animal leva a dose por animal (total ÷ animais) e, com mais de um item, `medicamentoIds`/`movIds`. Nomes nas

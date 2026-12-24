@@ -43,7 +43,7 @@
       <div id="lc_ajuda_natureza" class="meta" style="margin:5px 2px 10px"></div>
       <label>Categoria</label><select id="lc_cat">${opt(cats(natureza),categoria)}</select>
       <label>Valor (R$) *</label><input id="lc_valor" inputmode="decimal" value="${l&&l.valor!=null?String(l.valor).replace('.',','):''}" placeholder="Ex: 2500">
-      <label>Data (competência) *</label><input id="lc_data" type="date" value="${l?l.data:hoje()}">
+      <label>Data (competência) *</label><input id="lc_data" type="date" value="${l?l.data:hoje()}" max="${hoje()}">
       <label>Propriedade *</label><select id="lc_prop" onchange="finAtualizaDestino()">${optProp}</select>
       <div style="margin-top:14px;padding:12px;border-radius:14px;background:var(--verde-lite)">
         <div style="font-weight:800;color:var(--verde-esc);margin-bottom:3px">Apropriação do lançamento</div>
@@ -80,8 +80,6 @@
       </div><button class="btn btn-sec" style="margin-top:16px" onclick="fechar()">Cancelar</button>`);
   };
   window.finNovoClassificado=n=>abrirFormClassificado(null,n);
-  window.finNovaOutraReceita=()=>abrirFormClassificado(null,'receita');
-  window.finNovaDespesa=()=>abrirFormClassificado(null,'despesa');
 
   window.finTrocaNatureza=function(reset=true){
     const n=idVal('lc_natureza')||'despesa';
@@ -124,6 +122,7 @@
     const categoria=idVal('lc_cat'),valor=numBR('lc_valor'),data=idVal('lc_data');
     if(valor==null||valor<=0)return alert('Informe um valor válido.');
     if(!data)return alert('Informe a data de competência.');
+    if(data>hoje())return alert('A data do lançamento não pode ser no futuro.');
     const propriedadeId=idVal('lc_prop')||null;
     if(!propriedadeId)return alert('Selecione a propriedade para este lançamento.');
     const apropriacaoTipo=idVal('lc_apr_tipo')||'propriedade';

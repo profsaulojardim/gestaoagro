@@ -439,82 +439,6 @@ async function ajustarAplicacaoAposExclusao(aplicacaoId){
 }
 // V154: removidas as funções do antigo painel de aplicação (substituído por formAplicacao, que dá baixa no estoque)
 
-async function telaTrocaLote(){
-  if(!(await podeUsarApp("Trocar animais de lote")))return;
-  topoPagina();
-  const {propriedades,lotes,animais}=await tudo();
-  const ativos=animais.filter(a=>a.status==="Ativo").sort((x,y)=>(x.codigo||0)-(y.codigo||0));
-  if(!lotes.length){
-    $t.innerHTML=`<button class="voltar" onclick="telaManejo()">‹ Manejo</button>
-      <div class="sechead"><span class="sic">↷</span><h2>Trocar de lote</h2></div>
-      <div class="card" style="padding:20px"><div class="meta">Cadastre pelo menos dois lotes para realizar uma troca.</div></div>`;
-    return;
-  }
-  const nomeLote=id=>(lotes.find(l=>l.id===id)||{}).nome||"Sem lote";
-  const optOrigem=lotes.map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join("");
-  const optDestino=lotes.map(l=>{const pr=propriedades.find(p=>p.id===l.propriedadeId);return `<option value="${l.id}">${esc(l.nome)}${pr?` — ${esc(pr.nome)}`:""}</option>`;}).join("");
-  const cards=ativos.map(a=>`<label class="troca-animal" data-lote="${a.loteAtualId||""}" style="display:flex;align-items:center;gap:12px;padding:13px 10px;border-bottom:1px solid var(--borda);cursor:pointer">
-      <input type="checkbox" class="troca-check" value="${a.id}" onchange="atualizarSelecaoTroca()" style="width:24px;height:24px;min-width:24px;margin:0;accent-color:var(--verde)">
-      <div style="flex:1;min-width:0"><b>${esc(rotuloCod(a))}</b><div class="meta" style="margin-top:2px">${esc(nomeLote(a.loteAtualId))}</div></div>
-    </label>`).join("") || `<div class="meta" style="padding:14px 0">Nenhum animal ativo cadastrado.</div>`;
-  $t.innerHTML=`<button class="voltar" onclick="telaManejo()">‹ Manejo</button>
-    <div class="sechead"><span class="sic">↷</span><h2>Trocar de lote</h2></div>
-    <div class="meta" style="margin:0 4px 14px">Marque todos os animais que deseja movimentar e escolha o lote de destino.</div>
-
-    <div class="card" style="padding:18px;margin-bottom:18px">
-      <label>Mostrar animais do lote</label>
-      <select id="tl_origem" onchange="filtrarAnimaisTroca()">
-        <option value="">Todos os lotes</option>${optOrigem}
-      </select>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 8px">
-        <b id="tl_contagem">0 selecionados</b>
-        <button class="btn-fant" style="padding:6px 0;color:var(--verde);font-weight:700" onclick="marcarVisiveisTroca()">Selecionar visíveis</button>
-      </div>
-      <div id="tl_animais" style="max-height:48vh;overflow:auto;border-top:1px solid var(--borda);border-bottom:1px solid var(--borda)">${cards}</div>
-      <button class="btn-fant" id="tl_limpar" style="display:none;margin-top:8px;padding:8px 0;color:var(--verde)" onclick="limparSelecaoTroca()">Limpar seleção</button>
-    </div>
-
-    <div class="card" style="padding:18px;margin-bottom:18px">
-      <label>Lote de destino *</label>
-      <select id="tl_destino">${optDestino}</select>
-      <label>Data e hora</label>
-      <div class="lado"><input id="tl_data" type="date" value="${hoje()}"><input id="tl_hora" type="time" value="${horaAgora()}"></div>
-      <button class="btn" style="margin-top:16px" onclick="salvarTrocaMultipla()">Mover animais selecionados</button>
-    </div>`;
-}
-function checksTroca(){return [...document.querySelectorAll(".troca-check")];}
-function atualizarSelecaoTroca(){
-  const n=checksTroca().filter(c=>c.checked).length;
-  const el=document.getElementById("tl_contagem");if(el)el.textContent=`${n} selecionado${n===1?"":"s"}`;
-  const limpar=document.getElementById("tl_limpar");if(limpar)limpar.style.display=n?"block":"none";
-}
-function filtrarAnimaisTroca(){
-  const lote=(document.getElementById("tl_origem")||{}).value||"";
-  document.querySelectorAll(".troca-animal").forEach(el=>{el.style.display=(!lote||el.dataset.lote===lote)?"flex":"none";});
-}
-function marcarVisiveisTroca(){
-  document.querySelectorAll(".troca-animal").forEach(el=>{if(el.style.display!=="none"){const c=el.querySelector(".troca-check");if(c)c.checked=true;}});
-  atualizarSelecaoTroca();
-}
-function limparSelecaoTroca(){checksTroca().forEach(c=>c.checked=false);atualizarSelecaoTroca();}
-async function salvarTrocaMultipla(){
-  const ids=checksTroca().filter(c=>c.checked).map(c=>c.value);
-  if(!ids.length)return alert("Selecione pelo menos um animal.");
-  const destino=val("tl_destino");
-  if(!destino)return alert("Selecione o lote de destino.");
-  const data=val("tl_data"),hora=val("tl_hora");
-  const lotes=await getAll("lotes");
-  const nomeLote=id=>(lotes.find(l=>l.id===id)||{}).nome||"—";
-  const nomeDest=nomeLote(destino);
-  let movidos=0,jaEstavam=0;
-  for(const id of ids){
-    if(await moverAnimal(id,destino,data,hora,lotes))movidos++;else jaEstavam++;
-  }
-  if(!movidos)return alert("Os animais selecionados já pertencem ao lote de destino.");
-  alert(`${movidos} animal(is) movido(s) para ${nomeDest}.${jaEstavam?` ${jaEstavam} já estava(m) nesse lote.`:""}`);
-  telaTrocaLote();
-}
-
 async function formManejo(tipo){
   if(tipo==="Medicamento")return formAplicacao({voltar:"manejo"}); // V144: aplicação integrada ao estoque
   const {propriedades,lotes,animais,medicamentos,grupos,grupo_animais}=await tudo();
@@ -580,7 +504,7 @@ async function formManejo(tipo){
     <div id="grp_grupo" style="display:none"><label>Grupo</label><select id="mj_grupo">${optGrupos||`<option value="">— nenhum grupo cadastrado —</option>`}</select></div>`:""}
     <div id="grp_lote" style="display:none"><label>Lote</label><select id="mj_lote">${optLotes}</select></div>
     <label>Data e hora</label>
-    <div class="lado"><input id="mj_data" type="date" value="${hoje()}"><input id="mj_hora" type="time" value="${horaAgora()}"></div>
+    <div class="lado"><input id="mj_data" type="date" value="${hoje()}" max="${hoje()}"><input id="mj_hora" type="time" value="${horaAgora()}"></div>
     ${especifico}
     <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
       <button class="btn" onclick="salvarManejo('${tipo}')">Registrar</button></div>`);
@@ -609,6 +533,7 @@ function toggleOutro(){
 async function salvarManejo(tipo){
   const alvo=document.getElementById("mj_alvo").value;
   const data=val("mj_data"), hora=val("mj_hora");
+  if(data>hoje())return alert("A data do manejo não pode ser no futuro.");
   const todos=await getAll("animais");
   let lista=[];
   if(alvo==="animal"){
@@ -687,7 +612,7 @@ async function editarGrupoManejo(tipo,idsCsv){
     <div class="meta" style="margin-bottom:10px">A alteração vale para os <b>${ids.length}</b> animal(is) deste registro.</div>
     ${campos}
     <label>Data e hora</label>
-    <div class="lado"><input id="em_data" type="date" value="${ev.data||hoje()}"><input id="em_hora" type="time" value="${ev.hora||horaAgora()}"></div>
+    <div class="lado"><input id="em_data" type="date" value="${ev.data||hoje()}" max="${hoje()}"><input id="em_hora" type="time" value="${ev.hora||horaAgora()}"></div>
     <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
       <button class="btn" onclick="salvarGrupoManejo('${tipo}','${idsCsv}')">Salvar</button></div>`);
 }
@@ -725,7 +650,6 @@ async function excluirGrupoManejo(tipo,idsCsv){
    V142: o cadastro de medicamentos agora é feito no Estoque de Insumos (grupo "Insumo para animais").
    As funções antigas levam para lá, para nenhum botão antigo ficar sem destino. */
 async function gerenciarMedicamentos(){fechar();aba="painel";marcarNav("painel");telaEstoque();}
-async function formEditarMedicamento(id){if(await get("insumos",id))return formNovoInsumo(null,id);gerenciarMedicamentos();}
 
 async function formMedicarAnimal(id){const _ab=await get("animais",id);if(_ab&&_ab.status&&_ab.status!=="Ativo")return alert(`Este animal está baixado (${_ab.status}). Não é possível medicar.`);return formAplicacao({voltar:"animal",animalId:id});}
 async function castrarAnimal(id){const _ab=await get("animais",id);if(_ab&&_ab.status&&_ab.status!=="Ativo")return alert(`Este animal está baixado (${_ab.status}). Não é possível registrar castração.`);
@@ -733,14 +657,15 @@ async function castrarAnimal(id){const _ab=await get("animais",id);if(_ab&&_ab.s
   if(a.sexo!=="M")return alert("Só é possível registrar castração em machos.");
   abrir(`<h2>✂️ Registrar castração</h2>
     <div class="meta" style="margin-bottom:8px"><b>${esc(rotuloCod(a))}</b></div>
-    <label>Data</label><input id="ct_data" type="date" value="${hoje()}">
+    <label>Data</label><input id="ct_data" type="date" value="${hoje()}" max="${hoje()}">
     <label>Observação (opcional)</label><input id="ct_obs" placeholder="Ex: método, responsável…">
     <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
       <button class="btn" onclick="salvarCastracao('${id}')">Salvar</button></div>`);
 }
 async function salvarCastracao(id){
   const a=await get("animais",id);if(!a)return;
-  a.castrado=true;a.dataCastracao=val("ct_data")||hoje();
+  const data=val("ct_data")||hoje();if(data>hoje())return alert("A data da castração não pode ser no futuro.");
+  a.castrado=true;a.dataCastracao=data;
   await put("animais",a);
   await registrarEvento(id,"Castração",a.dataCastracao,val("ct_obs"),{});
   fechar();verAnimal(id);
@@ -751,11 +676,11 @@ async function formEvento(id,tipoFixo){const _ab=await get("animais",id);if(_ab&
   abrir(`<h2>${tipoFixo||"Registrar evento"}</h2>
     <label>Tipo</label><select id="e_tipo">${opt}</select>
     <label>Data e hora</label>
-    <div class="lado"><input id="e_data" type="date" value="${hoje()}"><input id="e_hora" type="time" value="${horaAgora()}"></div>
+    <div class="lado"><input id="e_data" type="date" value="${hoje()}" max="${hoje()}"><input id="e_hora" type="time" value="${horaAgora()}"></div>
     <label>Detalhes</label><textarea id="e_det" placeholder="Ex: vacina, dose, peso, observações…"></textarea>
     <div class="lado" style="margin-top:18px"><button class="btn btn-sec" onclick="fechar()">Cancelar</button>
       <button class="btn" onclick="salvarEvento('${id}')">Salvar</button></div>`);}
-async function salvarEvento(id){await registrarEvento(id,val("e_tipo"),val("e_data"),val("e_det"),{hora:val("e_hora")});fechar();verAnimal(id);}
+async function salvarEvento(id){if(val("e_data")>hoje())return alert("A data do evento não pode ser no futuro.");await registrarEvento(id,val("e_tipo"),val("e_data"),val("e_det"),{hora:val("e_hora")});fechar();verAnimal(id);}
 
 async function apagarLote(id){
   const as=(await getAll("animais")).filter(a=>a.loteAtualId===id);
