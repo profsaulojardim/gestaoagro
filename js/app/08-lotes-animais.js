@@ -356,7 +356,7 @@ async function verAnimal(id){
         ${a.nascidoNaPropriedade?`Origem: nascido na propriedade<br>`:(a.nascidoNaPropriedade===false?`Origem: comprado em ${dataAquisicao(a)?fmt(dataAquisicao(a)):"—"}${a.pesoCompraKg?` — ${a.pesoCompraKg} kg vivo`:""}<br>`:"")}
         ${a.custoEstoque?`Custo de estoque: ${moeda(a.custoEstoque)}<br>`:""}
         ${a.raca?`Raça: ${esc(a.raca)}<br>`:`Raça: não informada<br>`}
-        ${a.dataNascimento?`Nascimento: ${fmt(a.dataNascimento)}${Number(a.pesoNascimentoKg)>0?` — ${numFmt(a.pesoNascimentoKg)} kg ao nascer`:""}<br>`:""}
+        ${a.dataNascimento?`Nascimento: ${fmt(a.dataNascimento)}${idadeBezerro(a)?` (${idadeBezerro(a)})`:""}${Number(a.pesoNascimentoKg)>0?` — ${numFmt(a.pesoNascimentoKg)} kg ao nascer`:""}<br>`:""}
         ${mae?`Mãe: <b onclick="verAnimal('${mae.id}')" style="color:var(--verde);cursor:pointer">${esc(nomeMae(mae))}</b><br>`:(a.nascidoNaPropriedade===true?`Mãe: não informada<br>`:"")}
         ${filhos.length?`Filhos: ${filhos.length}`:""}</div>
       ${a.saida?blocoSaida(a.saida):""}</div>

@@ -101,6 +101,8 @@ os arquivos carregam sem `?v` e a versão é lida direto do `sw.js`.
 - Estoque de insumos (V177): `reconstruirInsumo(id, alteracao)` soma os movimentos em ordem de data sem
   travar o saldo em zero no meio (aplicação com data anterior à compra continua contando) e mantém o
   saldo que o item tinha sem movimento (itens antigos/migrados). Mudanças em movimentos vão dentro de `alteracao`.
+- Idade dos nascidos na fazenda (V188): `idadeEmMeses(dataNascimento, ate)` em `js/app/07-painel-pastos-avisos.js`
+  (meses de calendário + dias; de 24 meses em diante, anos e meses), usada na ficha, na desmama da lista, no início e em Avisos.
 - Contabilidade (V187): `salvarPartida` não regrava partida igual à já gravada (nada sobe de novo à nuvem) e,
   enquanto `migrarHistoricoExistente` refaz tudo (ao abrir o app, Relatórios e Histórico contábil), as partidas
   ativas ficam num índice em memória por operação de origem (`_indicePartidas`).

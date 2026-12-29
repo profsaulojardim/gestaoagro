@@ -17,6 +17,7 @@ NODE_PATH=$(npm root -g) node testes/escolha_mae.js
 NODE_PATH=$(npm root -g) node testes/gestao_pasto.js
 NODE_PATH=$(npm root -g) node testes/aplicacao_varios_itens.js
 NODE_PATH=$(npm root -g) node testes/datas_e_contabilidade.js
+NODE_PATH=$(npm root -g) node testes/idade_bezerros.js
 ```
 
 `firebase_simulado.js` (V182) é o Firebase simulado em memória usado pelos testes (login, renovação do token,
@@ -56,3 +57,6 @@ por animal pelo custo médio, tirar um animal (devolve a parte de cada item), ex
 manejo em lote, morte, venda, troca de lote, lançamento financeiro, edição da compra e da venda, manejo e período
 do pasto (e que a data de hoje continua valendo); e que reabrir Relatórios não regrava nenhuma partida contábil
 (nada fica pendente para a nuvem), lê os lançamentos poucas vezes, acompanha uma mudança real e o balancete fecha.
+
+`idade_bezerros.js` (V188) confere a idade em meses dos nascidos na fazenda (cálculo e onde aparece: ficha, lista,
+tela inicial e Avisos) e que animal comprado não mostra.

@@ -93,7 +93,7 @@ async function telaInicio(){
   const itensAviso=[];
   desmAtras.forEach(x=>itensAviso.push(`<div class="card rt" onclick="verAnimal('${x.a.id}')" style="border-left:4px solid #c0392b">
     <div class="ti" style="font-size:15px">🍼 Desmama atrasada — ${esc(rotuloCod(x.a))}</div>
-    <div class="meta" style="color:#c0392b;font-weight:600">Passou ${-x.d} dia(s) do prazo de 210 dias</div></div>`));
+    <div class="meta" style="color:#c0392b;font-weight:600">Passou ${-x.d} dia(s) do prazo de ${DIAS_DESMAMA} dias · ${idadeEmMeses(x.a.dataNascimento)} de idade</div></div>`));
   eventosFut.forEach(a=>{const dd=Math.round((dataParaTs(a.data)-hojeTs)/86400000);
     const quando=dd<0?`atrasada há ${-dd} dia(s)`:dd===0?"hoje":(dd===1?"amanhã":`em ${dd} dias`);
     itensAviso.push(`<div class="card rt" onclick="telaAvisos()" style="border-left:4px solid #e0a800">

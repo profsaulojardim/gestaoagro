@@ -145,13 +145,29 @@ function desmamaInfo(a){
   const idade=diasEntre(dataParaTs(a.dataNascimento),Date.now());
   return {desmamado:false,idadeDias:idade,diasRestantes:DIAS_DESMAMA-idade};
 }
+// V188: idade em meses de calendário + dias (ex.: "6 meses e 27 dias"); de 24 meses em diante, anos e meses.
+function idadeEmMeses(dataNascimento,ate){
+  if(!dataNascimento)return "";
+  const n=new Date(String(dataNascimento).slice(0,10)+"T12:00:00"),h=new Date(String(ate||hoje()).slice(0,10)+"T12:00:00");
+  if(isNaN(n)||isNaN(h)||h<n)return "";
+  let meses=(h.getFullYear()-n.getFullYear())*12+(h.getMonth()-n.getMonth());
+  const mais=m=>{const d=new Date(n);d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(n.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d;};
+  if(mais(meses)>h)meses--;
+  const dias=Math.round((h-mais(meses))/86400000);
+  const pl=(q,um,v)=>`${q} ${q===1?um:v}`;
+  if(meses>=24){const anos=Math.floor(meses/12),m=meses%12;return pl(anos,"ano","anos")+(m?` e ${pl(m,"mês","meses")}`:"");}
+  if(!meses)return dias?pl(dias,"dia","dias"):"nasceu hoje";
+  return pl(meses,"mês","meses")+(dias?` e ${pl(dias,"dia","dias")}`:"");
+}
+const idadeBezerro=a=>a&&a.nascidoNaPropriedade===true&&a.dataNascimento?idadeEmMeses(a.dataNascimento):"";
 function desmamaLabel(a){
   const d=desmamaInfo(a);
   if(d.desmamado)return `✅ Desmamado${d.dataDesmama?` em ${fmt(d.dataDesmama)}`:""}`;
   if(d.semData)return `🍼 Desmama: informe a data de nascimento`;
-  if(d.diasRestantes>0)return `🍼 Desmama em ${d.diasRestantes} dia(s)`;
-  if(d.diasRestantes===0)return `🍼 Desmama é hoje!`;
-  return `⚠️ Desmama atrasada há ${-d.diasRestantes} dia(s)`;
+  const id=idadeBezerro(a),idade=id?` · ${id} de idade`:"";
+  if(d.diasRestantes>0)return `🍼 Desmama em ${d.diasRestantes} dia(s)${idade}`;
+  if(d.diasRestantes===0)return `🍼 Desmama é hoje!${idade}`;
+  return `⚠️ Desmama atrasada há ${-d.diasRestantes} dia(s)${idade}`;
 }
 
 async function telaNascimentos(){return abrirAnimaisOperacional();}
@@ -461,7 +477,7 @@ async function telaAvisos(){
         const txt=x.d>0?`faltam ${x.d} dia(s)`:(x.d===0?"é hoje!":`atrasada há ${-x.d} dia(s)`);
         const cor=x.d<=0?"#c0392b":"var(--muted)";
         return `<div class="card rt" onclick="formDesmama('${x.a.id}')"><div class="ti" style="font-size:15px">${esc(rotuloCod(x.a))}</div>
-          <div class="meta" style="color:${cor}">🍼 Desmama ${txt} · nasc. ${fmt(x.a.dataNascimento)}</div></div>`;
+          <div class="meta" style="color:${cor}">🍼 Desmama ${txt} · nasc. ${fmt(x.a.dataNascimento)} · ${idadeEmMeses(x.a.dataNascimento)}</div></div>`;
       }).join("")
     : "";
   // avisos personalizados (eventos futuros criados pelo usuário)

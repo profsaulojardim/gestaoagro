@@ -1,0 +1,45 @@
+// Gestão do Rebanho — teste da V188: idade em meses dos animais nascidos na fazenda (meses de calendário + dias;
+// de 24 meses em diante, anos e meses) na ficha, na linha de desmama da lista, no aviso da tela inicial e no Painel.
+const {chromium}=require('playwright');
+const PORT=process.env.PORT||'8765';
+(async()=>{const b=await chromium.launch({args:['--no-proxy-server','--host-resolver-rules=MAP *.firebaseio.com 127.0.0.1:9, MAP *.googleapis.com 127.0.0.1:9']});
+const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+await ctx.addInitScript(()=>localStorage.setItem('rebanho_firebase_session',JSON.stringify({idToken:'x',refreshToken:'r',expiresAt:Date.now()+3600e3,user:{id:'u1',email:'t@t.com'}})));
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto(`http://localhost:${PORT}/index.html`);await p.waitForTimeout(1500);
+const R=await p.evaluate(async()=>{const R={};const w=ms=>new Promise(r=>setTimeout(r,ms));const tx=()=>document.getElementById('tela').innerText;
+ R.calc=[idadeEmMeses('2026-06-01','2026-12-28'),idadeEmMeses('2026-06-01','2026-12-01'),idadeEmMeses('2026-12-10','2026-12-29'),
+   idadeEmMeses('2026-11-29','2026-12-29'),idadeEmMeses('2026-01-31','2026-03-01'),idadeEmMeses('2024-06-01','2026-12-29'),idadeEmMeses('2026-12-29','2026-12-29'),idadeEmMeses('',hoje())];
+ await put('perfil',{id:'perfil',nome:'S'});await put('propriedades',{id:'p1',nome:'F'});await put('lotes',{id:'l1',nome:'Bezerras',propriedadeId:'p1'});
+ const nasc=somarDias(hoje(),-211);
+ await put('animais',{id:'b1',brinco:'56',sexo:'F',status:'Ativo',loteAtualId:'l1',nascidoNaPropriedade:true,dataNascimento:nasc});
+ await put('animais',{id:'b2',brinco:'57',sexo:'M',status:'Ativo',loteAtualId:'l1',nascidoNaPropriedade:true,dataNascimento:somarDias(hoje(),-40)});
+ await put('animais',{id:'c1',brinco:'90',sexo:'M',status:'Ativo',loteAtualId:'l1',nascidoNaPropriedade:false,dataNascimento:'2025-01-01',dataCompra:'2026-01-01'});
+ const esperado=idadeEmMeses(nasc,hoje());R.esperado=esperado;
+ await verAnimal('b1');await w(200);R.ficha=tx();
+ await verAnimal('c1');await w(200);R.fichaComprado=tx();
+ await abrirAnimaisOperacional();await w(300);R.lista=tx();
+ await telaInicio();await w(300);R.inicio=tx();
+ await telaAvisos();await w(300);R.painel=tx();
+ return R;});
+await b.close();
+const ok=[];const t=(n,c)=>ok.push([n,!!c]);
+t('cálculo: 01/06 → 28/12 = 6 meses e 27 dias',R.calc[0]==='6 meses e 27 dias');
+t('cálculo: mês exato',R.calc[1]==='6 meses');
+t('cálculo: só dias',R.calc[2]==='19 dias');
+t('cálculo: 1 mês',R.calc[3]==='1 mês');
+t('cálculo: fim de mês (31/01 → 01/03)',R.calc[4]==='1 mês e 1 dia');
+t('cálculo: 24 meses ou mais em anos',R.calc[5]==='2 anos e 6 meses');
+t('cálculo: nasceu hoje',R.calc[6]==='nasceu hoje');
+t('cálculo: sem data',R.calc[7]==='');
+t('ficha mostra a idade em meses',R.ficha.includes(R.esperado));
+t('comprado não mostra',!/\d+ meses e \d+ dias|\d+ anos/.test(R.fichaComprado.replace(/Últimos \d+ meses/g,'')));
+t('lista mostra a idade',R.lista.includes(R.esperado));
+t('tela inicial mostra a idade no aviso',R.inicio.includes(R.esperado));
+t('Avisos mostra a idade',R.painel.includes(R.esperado));
+t('sem NaN/undefined',![R.ficha,R.lista,R.inicio,R.painel].some(s=>/NaN|undefined/.test(s)));
+t('sem erros na página',!errs.length);
+for(const [n,c] of ok)console.log((c?'✔ ':'✘ ')+n);
+const f=ok.filter(x=>!x[1]);if(f.length){console.log(JSON.stringify({calc:R.calc,esperado:R.esperado},null,1));console.log(errs);}
+console.log(f.length?`${f.length} FALHA(S)`:`TUDO OK (${ok.length})`);process.exit(f.length?1:0);
+})();
